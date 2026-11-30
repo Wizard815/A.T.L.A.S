@@ -18,6 +18,7 @@ Rounded US prices from memory, not checked. Price a real cart before buying.
 | Verizon dedicated hotspot line, 15 GB, bundled with the phone line | LTE | 10 a month |
 | 5 V buck, 3 A or more | Pi + modem peaks | 10 |
 | BME280 + radiation shield | weather | 20 |
+| ISM330DHCX IMU breakout, STEMMA QT (or a WitMotion USB unit) | tilt, attitude ball | 20 (USB: 30 to 40) |
 | PC817 optocoupler + board | ignition sense | 5 |
 | Fob module: ESP32-C3, LiFePO4 18650 + charger, buck-boost, DS3231, 3 PC817 | remote start mod | 30 to 45 |
 | Spare key fob + programming | inside the fob module | 50 to 150 |

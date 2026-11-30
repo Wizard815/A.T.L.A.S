@@ -15,6 +15,7 @@ as that link can carry.
 | LTE modem HAT (Quectel EC25-AF mPCIe) | its own data link for sync and a truck hotspot; its built-in GNSS replaces the USB GPS | USB (cable, not pogo pins) + 5 V straight from the buck |
 | Weather: BME280 inside the box + DS18B20 probe outside | pressure and humidity; outside temperature on a long cable | I2C (GPIO 2/3, shared with the Witty Pi, no address clash) + 1-Wire (GPIO 17) |
 | Battery monitor | INA226: voltage and current of the LiFePO4 | I2C |
+| Tilt (attitude ball) | ISM330DHCX 6-axis IMU: pitch, roll, slip ball ([tilt.md](tilt.md)) | I2C (0x6A) |
 | Ignition sense | PC817 from ACC | Witty Pi wake input + a GPIO |
 | ESP32-C3 home scanner / DASH bridge | scans while the Pi is off; ESP-NOW bridge while it's on | UART (`dtoverlay=miniuart-bt`, `/dev/ttyAMA0`) + Witty Pi wake input |
 | Meshtastic RAK4631 | mesh messages, always on at about 10 mA | USB serial |

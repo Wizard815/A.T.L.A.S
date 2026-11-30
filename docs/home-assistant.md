@@ -26,6 +26,7 @@ discovery. No HACS integration is needed to start.
 | `binary_sensor.atlas_check_engine` | OBD2 |
 | `sensor.atlas_reserve_battery` (%), `power_source` (truck, overland, reserve) | INA226 |
 | `sensor.atlas_outside_temp`, `cab_temp`, `pressure`, `humidity` | weather |
+| `sensor.atlas_pitch`, `atlas_roll` | tilt |
 | `device_tracker.atlas` (GPS, with speed and heading attributes) | LTE modem GNSS |
 | `sensor.atlas_sync` (synced, partial, waiting), `lte_used` | truckd |
 | `sensor.atlas_fob_battery`, `fob_last_action`, `fob_next_start` | fob module |
