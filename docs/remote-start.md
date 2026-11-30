@@ -92,6 +92,6 @@ The bridge listens while the Pi is off (about 5 mA on a C3: it wakes every
 ## Power
 
 The bridge with the fob runs from an always-on fused 5 V feed (truck battery
-or the Witty Pi's reserve battery), not the Pi's switched output. On a C3
+or the reserve battery's always-on 3.3 V buck), not the Pi's switched output. On a C3
 SuperMini it averages about 5 mA with Bluetooth listening, about 3.6 Ah a
 month. A classic ESP32 dev board adds about 10 mA of its own.

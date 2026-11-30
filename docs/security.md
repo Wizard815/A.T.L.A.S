@@ -31,7 +31,7 @@ that:
 1. **Modem stays in standby (recommended).** Keep the EC25-AF powered in sleep
    mode while parked (about 10 to 25 mA from the reserve, about 7 Wh over 72 h).
    A text message to its number pulses its RI (ring) pin, which wakes the Pi
-   through the Witty Pi. truckd reads the text and acts only if it's signed by
+   through the bridge (RI to a bridge pin; it turns the 5 V buck on). truckd reads the text and acts only if it's signed by
    your phone (`find`, `start`, `lock`).
    - Turn it on per park: "away mode" in the app, or always for the first 24 h.
    - Check your hotspot line can receive texts. Some data-only lines can't.

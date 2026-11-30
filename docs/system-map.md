@@ -88,7 +88,7 @@ Ethernet is free for the camp cam on a cable later.
 | 10 | ignition (ACC) sense (PC817) |
 | 0, 1 | DS3231 clock (I2C) |
 | 3 | "awake" from Pi GPIO23 (`BRIDGE_AWAKE_PIN`) |
-| 4 | 5 V buck enable (`BRIDGE_WAKE_PIN`; today it pulses the Witty Pi, with the buck it holds the enable high) |
+| 4 | 5 V buck enable (`BRIDGE_WAKE_PIN`, held high while the Pi should be on) |
 
 These match `bridge_config.example.h` in D.A.S.H. "Please shut down" (ignition
 off, low battery) is a UART frame, so it needs no pin. Pins 8 (LED) and 9 (BOOT)
@@ -113,8 +113,8 @@ overland ──┘                                                              
 - Parked: the bridge keeps time, runs the fob schedule, scans for home hourly
   while something is unsent, and wakes the Pi for a sync or a 6-hourly LTE
   light sync by turning the 5 V buck back on.
-- This replaces the Witty Pi (one less board and its standby draw). Keep the
-  Witty Pi only if you want a ready-made board instead of the buck enable wire.
+- This replaces the Witty Pi (decided 2026-11-30): one less board and its standby
+  draw.
 
 ### 7 days parked, no charging
 

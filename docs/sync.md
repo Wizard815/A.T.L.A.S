@@ -4,7 +4,7 @@
    once if home), sends `bye` to DASH, records whether anything is unsent, and
    shuts down.
 2. **While unsent:** the ESP32-C3 wakes hourly, scans about 2 s for the known
-   networks list. Nothing: back to sleep. A match: it pulses the Witty Pi wake input.
+   networks list. Nothing: back to sleep. A match: it turns on the Pi's 5 V buck.
 3. **Connect:** the Pi tries up to 10 times (5, 10, 20 s ... capped at 60 s).
 4. **Prove home:** WireGuard to Unraid and Overseer `/health`. An SSID alone is
    not trusted.

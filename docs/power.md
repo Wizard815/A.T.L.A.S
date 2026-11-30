@@ -1,9 +1,10 @@
 # Power
 
 A battery of its own, charged by the truck while it runs, so the starter battery
-is never used: a small 12 V LiFePO4 (6 to 10 Ah) charged by a small DC-DC
-charger with ignition sense, feeding the Witty Pi. LiFePO4 copes with a hot cab
-far better than the Li-ion cells on a PiJuice-style HAT.
+is never used: a 5-cell LTO pack (about 115 Wh, charges from -30 °C, runs to
+65 °C) charged at 13.5 V. The bridge ESP32-C3 switches the Pi's 5 V buck; there
+is no Witty Pi. Wiring, the 7-day budget and the battery choice:
+[system-map.md](system-map.md#power-lowest-draw).
 
 | Mode | When | Draw |
 | --- | --- | --- |
@@ -41,7 +42,7 @@ knows the charge level (LiFePO4 voltage is too flat to judge by eye).
 - At about 5 % (around 12.0 V at rest), held for 30 s: `truckd` saves its store,
   stops any sync where it can resume, queues a "low battery" event, sends `bye`
   to DASH, and shuts down.
-- It tells the ESP32-C3 not to wake the Pi, and sets no Witty Pi wake, until the
+- It tells the ESP32-C3 not to wake the Pi until the
   battery is charging again (above about 13.2 V).
 - The ignition coming on always wakes it, since the truck is then charging.
 
@@ -55,27 +56,25 @@ start and hourly checks after.
 | One sync at the start, Pi on up to 30 min at 3 W | 1.5 Wh |
 | LTE modem | 0 (off with the Pi; a sync over LTE adds about 1 Wh) |
 | Meshtastic radio, always on | about 4 Wh |
-| DC-DC converter idle, Witty Pi asleep, hourly scans | about 4 Wh |
+| Bucks idle, hourly scans | about 1 Wh |
 | ESP32-C3 listening for Bluetooth remote start (about 5 mA, estimated) | about 2 Wh |
 | LTE light sync every 6 h, Pi + modem on about 2 min at 4 W (12 times) | about 1.6 Wh |
-| **Total** | **about 14 Wh** |
+| **Total** | **about 11 Wh** |
 
-A 12 V 6 Ah LiFePO4 holds about 75 Wh. Cold cuts usable capacity by up to half
-at -20 °C, so that still leaves about 3 times the need. 6 Ah is enough; pick
-10 Ah if you want room for Share mode or the hotspot at camp (a 10 Ah battery runs
-the LTE hotspot about 15 to 20 hours on its own).
+The LTO pack holds about 115 Wh. Cold takes some of that at -30 °C, which still
+leaves many times the need, plus room for Share mode or the LTE hotspot at camp
+(about 15 to 20 hours of hotspot).
 
-- LiFePO4 must not be **charged** below 0 °C. Buy one whose BMS has
-  low-temperature charge protection (or a self-heating one), or set the DC-DC
-  charger's low-temperature cutoff. Discharging in the cold is fine.
+- Charge LTO at 13.5 V. The truck's 14.4 V would overcharge it, so the charger
+  module sits between the ideal-diode board and the pack.
 
 What goes wrong:
 
-- The ESP32-C3 scanner must run from an always-on 5 V feed, not the Witty Pi's
-  switched output, or it can't scan while the Pi is off.
+- The bridge ESP32-C3 must run from the always-on 3.3 V buck, not the switched
+  5 V, or it can't scan or turn the Pi back on.
 
 - Without a clean shutdown the boot disk corrupts. The Pi always shuts down
-  itself; power is only cut by the HAT after it halts.
+  itself; the bridge cuts its 5 V only after the awake pin drops.
 - Boot from the USB SSD, not the SD card (on a 3B: `program_usb_boot_mode=1` once).
 - A cab in summer passes 60 °C. Mount the box under a seat.
 - Every 12 V run gets a fuse at the battery end.

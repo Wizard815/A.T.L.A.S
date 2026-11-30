@@ -119,7 +119,8 @@ Once the fob is wired to it ([modules/fob](../../modules/fob/README.md)), the
 ESP32 must stay on with the truck off: feed it from an always-on fused 5 V
 supply instead of the Pi.
 
-The Witty Pi wake line (ESP32 25, C3 pin 4) waits until the Witty Pi arrives.
+The power line (ESP32 25, C3 pin 4) drives the 5 V buck's enable once the
+reserve battery and buck are in ([docs/system-map.md](../../docs/system-map.md#power-lowest-draw)).
 
 ## 5. Test the link
 
@@ -143,7 +144,7 @@ mod on channel 6 shows it. Over MQTT instead:
 
 ## 6. Before it goes in the truck
 
-Without the Witty Pi, the Pi loses power the moment the ignition goes off, and
+Until the reserve battery and switched buck are in, the Pi loses power the moment the ignition goes off, and
 that can corrupt the SD card. Make the system read-only:
 
 ```sh

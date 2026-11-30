@@ -5,7 +5,8 @@ Rounded US prices from memory, not checked. Price a real cart before buying.
 | Part | For | Cost (USD) |
 | --- | --- | --- |
 | Raspberry Pi 3 Model B | brain | 30 (bought) |
-| Witty Pi 4 Mini | timed wake, power off, wake on ignition | 30 |
+| Proto HAT (carrier board) + 5 V 4 A buck with EN pin + 3.3 V micro buck | carrier, Pi power switched by the bridge | 25 |
+| LTO pack: 5 × 2.3 V 10 Ah cells + 5S LTO BMS + 13.5 V CC/CV charger | reserve battery, -30 to 65 °C | 85 |
 | Geekworm X852 + 64 GB mSATA SSD | NAS, boot disk | X852 only (SSDs owned) |
 | INA226 modules (2) | reserve battery and overland input | 10 |
 | Ideal-diode OR board, 2 inputs | truck or overland feeds the charger | 10 to 15 |

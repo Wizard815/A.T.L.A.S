@@ -36,9 +36,9 @@ jumper leads.
 | microSD | boot disk for now |
 
 - Power it from a good 12 V to 5 V 3 A car adapter. It's on with the truck.
-- Without the Witty Pi, losing power at ignition-off can corrupt the SD card.
+- Without the reserve battery and switched buck, losing power at ignition-off can corrupt the SD card.
   Turn on the read-only root (`raspi-config` overlay file system) and keep data on
-  a separate partition, until the Witty Pi and reserve battery arrive.
+  a separate partition, until the reserve battery and switched buck arrive.
 - What works: Truck Share from the Pi, syncing when it sees home Wi-Fi as you pull
   in, DASH over the bridge. No OBD2, LTE or parked wake-ups yet.
 
@@ -50,7 +50,7 @@ Pi, the setup script, flashing and wiring the ESP32, and a link test.
 | # | Buy | Why first | About |
 | --- | --- | --- | --- |
 | 1 | MeatPi WiCAN, or an SN65HVD230 + OBD2 pigtail for a spare ESP32 | OBD2 data in DASH and HA right away | $42 (DIY: about $15) |
-| 2 | Witty Pi 4 Mini + 12 V LiFePO4 6 Ah (low-temp charge cut-off) + DC-DC charger with ignition sense + 5 V 4 A buck + fuses | clean shutdowns, parked wake-ups, never drains the truck | $110 to $150 |
+| 2 | LTO pack (5 × 2.3 V 10 Ah cells + 5S LTO BMS) + 13.5 V CC/CV charger module + ideal-diode board + 5 V 4 A buck with an EN pin + 3.3 V micro buck + fuses + proto HAT for the carrier ([system-map.md](system-map.md#power-lowest-draw)) | clean shutdowns, parked wake-ups, never drains the truck | $110 to $150 |
 | 3 | SSD: X852 (often out of stock) or a USB mSATA enclosure for one of your 64 GB drives | NAS and boot disk off the SD card | $10 to $35 |
 | 4 | USB Wi-Fi adapter with antenna | finds home while the built-in Wi-Fi runs the truck network | $15 to $25 |
 | 5 | LTE: EC25-AF card + mPCIe-to-USB adapter + 2x2 roof antenna + the $10 line (see below) | light sync anywhere, GPS, hotspot | $110 to $150 |
