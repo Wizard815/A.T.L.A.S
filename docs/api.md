@@ -59,13 +59,12 @@ truckd keeps only the Share controls:
 - `c` is `start`, `lock`, `unlock_driver` or `unlock_all`.
 - The phone asks for a confirm before a start.
 - `exp` at most 30 s ahead; each nonce works once.
-- truckd signs it with the fob key and sends it to the fob module, which
-  checks its own rules (see docs/remote-start.md).
-- Over Bluetooth the bridge passes a signed frame on the UART instead:
-  `{"m":"bridge","t":"cmd","c":"remote_start","nonce","exp","sig","via":"ble"}`.
-  `sig` is hex HMAC-SHA256 of `remote_start|<nonce>|<exp>` with the start key.
-  For `via: ble`, `exp` may be up to 120 s ahead, since the Pi takes 30 to 60 s
-  to boot. The same nonce, rate and safety rules apply.
+- truckd sends it to the bridge on the UART (`{"m":"bridge","t":"fob","a":"start"}`),
+  which checks its start rules (docs/remote-start.md), presses the fob and
+  answers with a `fob` line.
+- Over Bluetooth the phone talks to the bridge directly; the bridge presses
+  the fob and logs `{"m":"bridge","t":"fob","a":"start","via":"ble","ok":1,...}`
+  to truckd.
 - Answers `202 {"id": "c_..."}`; the result is published on `dash/v1/atlas/cmd`:
   `{"m":"atlas","t":"cmd","id":"c_...","c":"start","ok":1,"err":""}`.
 
@@ -73,19 +72,18 @@ truckd keeps only the Share controls:
 
 | Route | Does |
 | --- | --- |
-| `GET /api/fob` | battery, last action, schedule, pauses, clock age (as last reported), shape below |
-| `PUT /api/fob/schedule` `[{"days": "mon-fri", "at": "07:40", "c": "start"}]` | up to 8 entries; the fob module confirms before it answers 200 |
+| `GET /api/fob` | last action, schedule, pauses, clock age (as last reported), shape below |
+| `PUT /api/fob/schedule` `[{"days": "mon-fri", "at": "07:40", "c": "start"}]` | up to 8 entries; the bridge confirms before it answers 200 |
 | `POST /api/fob/pause` `{"skip_next": true}`, `{"skip": "2026-12-04"}` or `{"until": "2026-12-28"}` | pause; `{"clear": true}` removes pauses |
 
 `GET /api/fob` answers:
 
 ```json
-{"battery": 87,
- "last": {"c": "start", "at": 1795000000, "ok": 1, "err": ""},
+{"last": {"c": "start", "at": 1795000000, "ok": 1, "err": ""},
  "schedule": [{"days": "mon-fri", "at": "07:40", "c": "start"}],
  "pauses": {"skip_next": false, "skip": ["2026-12-04"], "until": "2026-12-28"},
  "clock_age_s": 120}
 ```
 
-`battery` is percent; `at` is unix seconds; `until` is `""` when not set;
-`clock_age_s` is seconds since the fob module last got the time from truckd.
+`at` is unix seconds; `until` is `""` when not set;
+`clock_age_s` is seconds since the bridge last got the time from truckd.

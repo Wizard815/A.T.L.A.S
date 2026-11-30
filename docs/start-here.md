@@ -41,7 +41,7 @@ Pi, the setup script, flashing and wiring the ESP32, and a link test.
 | 5 | LTE: EC25-AF card + mPCIe-to-USB adapter + 2x2 roof antenna + the $10 line (see below) | light sync anywhere, GPS, hotspot | $110 to $150 |
 | 6 | ISM330DHCX tilt, BME280 weather, 2 × INA226 | sensors on the I2C pins | $45 |
 | 7 | RAK4631 Meshtastic | messages with no signal | $60 to $90 |
-| 8 | Mods: fob module, cooler, cameras, S.C.R.E.E.N | one at a time | see mods.md |
+| 8 | Fob on the bridge (spare fob, PC817s, DS3231), then mods: cooler, cameras, S.C.R.E.E.N | one at a time | see mods.md |
 
 ## LTE: USB modem or HAT?
 

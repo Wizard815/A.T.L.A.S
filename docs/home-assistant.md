@@ -29,10 +29,10 @@ discovery. No HACS integration is needed to start.
 | `sensor.atlas_pitch`, `atlas_roll` | tilt |
 | `device_tracker.atlas` (GPS, with speed and heading attributes) | LTE modem GNSS |
 | `sensor.atlas_sync` (synced, partial, waiting), `lte_used` | truckd |
-| `sensor.atlas_fob_battery`, `fob_last_action`, `fob_next_start` | fob module |
+| `sensor.atlas_fob_last_action`, `fob_next_start` | the fob on the bridge |
 | `sensor.atlas_cooler_food_temp`, `binary_sensor.atlas_cooler_lid` | cooler |
 | `event.atlas_alert` (kind, level, message) | alerts |
-| `button.atlas_lock`, `button.atlas_unlock_driver` | fob module, only while the truck is linked |
+| `button.atlas_lock`, `button.atlas_unlock_driver` | the fob on the bridge, only while the truck is linked |
 
 Car care (oil changes, service reminders), the fuel budget (Firefly) and the
 travel book build on these entities with HA automations and the logbook.
@@ -41,7 +41,7 @@ travel book build on these entities with HA automations and the logbook.
 
 Not in the MQTT set. An MQTT button can be pressed by any HA user or automation
 and can't be confirmed, so a start stays in the DASH app and device (signed and
-confirmed). The one exception is the planned garage flow: the fob module asks HA
+confirmed). The one exception is the planned garage flow: the bridge asks HA
 to open the garage, which HA does through its own cover, not a start button.
 
 ## When to make a HACS integration

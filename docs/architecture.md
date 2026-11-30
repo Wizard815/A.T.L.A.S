@@ -20,7 +20,7 @@ as that link can carry.
 | ESP32-C3 home scanner / DASH bridge | scans while the Pi is off; ESP-NOW bridge while it's on | UART (`dtoverlay=miniuart-bt`, `/dev/ttyAMA0`) + Witty Pi wake input |
 | Meshtastic RAK4631 | mesh messages, always on at about 10 mA | USB serial |
 | WiCAN | OBD2 | truck Wi-Fi, MQTT |
-| Fob module (own mod, own battery) | remote start, lock, unlock, schedule | ESP-NOW through the bridge |
+| Fob (wired to the bridge) | remote start, lock, unlock, schedule | bridge pins through optocouplers |
 
 ## Where everything plugs in
 

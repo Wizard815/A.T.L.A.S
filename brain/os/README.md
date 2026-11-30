@@ -115,6 +115,10 @@ Power the ESP32 from its USB cable for now (to the computer, so you can watch
 its log). In the truck, feed its VIN or 5V pin from Pi header pin 2 or 4 (5 V)
 instead. Never both at once.
 
+Once the fob is wired to it ([modules/fob](../../modules/fob/README.md)), the
+ESP32 must stay on with the truck off: feed it from an always-on fused 5 V
+supply instead of the Pi.
+
 The Witty Pi wake line (ESP32 25, C3 pin 4) waits until the Witty Pi arrives.
 
 ## 5. Test the link

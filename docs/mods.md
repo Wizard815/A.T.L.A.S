@@ -6,7 +6,7 @@ main box stays the same when you add one.
 
 | Mod | What | Status |
 | --- | --- | --- |
-| Fob module | remote start, lock, unlock, schedule ([remote-start.md](remote-start.md)) | planned |
+| Fob | wired to the bridge: remote start, lock, unlock, schedule ([remote-start.md](remote-start.md)) | firmware written, untested |
 | Cooler | food temperatures and lid open | planned |
 | Sentry cam | 24/7 driving camera, motion clips when parked | idea |
 | Camp cam | IR night camera on a magnet, pan and tilt, alerts to DASH | idea |

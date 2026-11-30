@@ -13,7 +13,7 @@
 | Sign | How |
 | --- | --- |
 | Ignition on, no owner nearby | no paired phone (Bluetooth), DASH device or fob start in the last 2 minutes |
-| Moving with the ignition off (towed) | GPS moves more than 100 m, or the fob module's accelerometer sees tilt |
+| Moving with the ignition off (towed) | GPS moves more than 100 m, or the tilt sensor sees the truck lifted |
 | Box opened or unplugged | reed switch on the box lid; loss of truck power while parked |
 
 When it triggers, truckd sends an alert over LTE (phone, HA, Overseer) and sends a
@@ -35,9 +35,9 @@ that:
    your phone (`find`, `start`, `lock`).
    - Turn it on per park: "away mode" in the app, or always for the first 24 h.
    - Check your hotspot line can receive texts. Some data-only lines can't.
-2. **A second, small cellular modem on the fob module** (LTE-M, for example
+2. **A second, small cellular modem on the bridge** (LTE-M, for example
    SIM7080G, about $15 plus an IoT SIM at $2 to $5 a month). Lower power, but a
    second plan.
 
-The fob module itself doesn't need LTE for its schedule. A text only matters for
+The bridge doesn't need LTE for its schedule. A text only matters for
 starts or a find while you're away from the truck.
