@@ -14,7 +14,7 @@ Design plan: https://claude.ai/artifact/9NbqhnBu763WGw4LTWEkMh
 
 | Part | What | Status |
 | --- | --- | --- |
-| Brain | Pi 3B + Witty Pi 4 Mini power HAT, mSATA SSD, two Wi-Fi radios, LTE modem HAT | planned |
+| Brain | Pi 3B+ (owned) + Witty Pi 4 Mini power HAT, mSATA SSD, two Wi-Fi radios, USB LTE modem | planned |
 | `truckd` | Go service on the Pi: store, sync, API, GPIO | planned |
 | OBD2 | MeatPi WiCAN (bought), or the DIY ESP32 in `modules/obd2` | planned |
 | Home scanner | ESP32-C3 that scans for home Wi-Fi while the Pi is off and wakes it; also the ESP-NOW bridge for DASH (firmware lives in D.A.S.H) | planned |
@@ -26,7 +26,7 @@ Design plan: https://claude.ai/artifact/9NbqhnBu763WGw4LTWEkMh
 ## Layout
 
 ```
-docs/        architecture, power, sync, protocol, api, share, remote-start, tilt, home-assistant, mods, security, antennas, lte-data, parts
+docs/        start-here, architecture, power, sync, protocol, api, share, remote-start, tilt, home-assistant, mods, security, antennas, lte-data, parts
 protocol/    message envelope schema (C header and Go types generated from it)
 brain/
   truckd/    Go service

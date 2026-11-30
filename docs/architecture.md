@@ -12,7 +12,7 @@ as that link can carry.
 | Built-in Wi-Fi | truck network and `Truck-Share`, channel 6, up only while driving or in Share mode | built in |
 | USB Wi-Fi adapter + antenna | finds home or the phone hotspot | USB |
 | USB SSD 1 to 2 TB | NAS, log, boot disk | USB |
-| LTE modem HAT (Quectel EC25-AF mPCIe) | its own data link for sync and a truck hotspot; its built-in GNSS replaces the USB GPS | USB (cable, not pogo pins) + 5 V straight from the buck |
+| LTE modem (Quectel EC25-AF mPCIe card in a mini PCIe to USB adapter; no HAT needed) | its own data link for sync and a truck hotspot; its built-in GNSS replaces the USB GPS | USB + 5 V straight from the buck |
 | Weather: BME280 inside the box + DS18B20 probe outside | pressure and humidity; outside temperature on a long cable | I2C (GPIO 2/3, shared with the Witty Pi, no address clash) + 1-Wire (GPIO 17) |
 | Battery monitor | INA226: voltage and current of the LiFePO4 | I2C |
 | Tilt (attitude ball) | ISM330DHCX 6-axis IMU: pitch, roll, slip ball ([tilt.md](tilt.md)) | I2C (0x6A) |

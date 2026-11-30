@@ -12,7 +12,7 @@ Rounded US prices from memory, not checked. Price a real cart before buying.
 | Anderson SB50 or Powerpole socket + fuse | overland battery input | 15 |
 | USB Wi-Fi adapter with antenna | finds home | 15 to 25 |
 | ESP32-C3 SuperMini | home scanner, DASH bridge | 3 to 5 |
-| mPCIe LTE HAT, 2 SMA sockets | own data link, hotspot | 25 to 40 |
+| mPCIe to USB adapter with SIM slot + 2 u.FL to SMA pigtails (or an mPCIe HAT) | holds the LTE card | 10 to 20 |
 | Quectel EC25-AF mini PCIe card (many HATs ship without one) | the modem; its GNSS replaces the USB GPS | 50 (open box, eBay) |
 | 2x2 MIMO LTE roof puck with GNSS, short cable + u.FL-to-SMA pigtails | LTE and GPS | 40 to 80 |
 | Verizon dedicated hotspot line, 15 GB, bundled with the phone line | LTE | 10 a month |
