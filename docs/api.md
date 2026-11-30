@@ -63,8 +63,10 @@ truckd keeps only the Share controls:
   which checks its start rules (docs/remote-start.md), presses the fob and
   answers with a `fob` line.
 - Over Bluetooth the phone talks to the bridge directly; the bridge presses
-  the fob and logs `{"m":"bridge","t":"fob","a":"start","via":"ble","ok":1,...}`
-  to truckd.
+  the fob and logs it to truckd.
+- The bridge's `fob` line: `{"m":"bridge","t":"fob","a":"start","via":"app|ble|schedule","ok":1,"msg":"done","ts":...}`.
+  A bad action answers `{"m":"bridge","t":"fob","ok":0,"msg":"unknown action"}`
+  (no `a`).
 - Answers `202 {"id": "c_..."}`; the result is published on `dash/v1/atlas/cmd`:
   `{"m":"atlas","t":"cmd","id":"c_...","c":"start","ok":1,"err":""}`.
 
@@ -87,3 +89,22 @@ truckd keeps only the Share controls:
 
 `at` is unix seconds; `until` is `""` when not set;
 `clock_age_s` is seconds since the bridge last got the time from truckd.
+
+The fob runs off the bridge's 3.3 V, so there's no fob battery. truckd works
+out `clock_age_s` from when it last sent the bridge `ts`.
+
+### Schedule frame to the bridge
+
+truckd turns the API's `"mon-fri"`, `"07:40"` and `"2026-12-04"` into the bridge's
+own form (D.A.S.H `bridge/lib/fob_core`):
+
+```json
+{"m":"bridge","t":"sched","e":[[62,460,"start"]],"skip":0,"until":0,"off":[20261204]}
+```
+
+- `e`: up to 8 entries of `[days, minute, action]`. `days` is a bitmask, bit 0
+  Sunday to bit 6 Saturday (`mon-fri` = 62). `minute` is minutes after local
+  midnight (07:40 = 460).
+- `skip`: 1 skips the next one. `until`: unix seconds, 0 = none. `off`: up to 4
+  days as `yyyymmdd`.
+- The bridge answers `{"m":"bridge","t":"sched","ok":1,"n":<entries>}`.
