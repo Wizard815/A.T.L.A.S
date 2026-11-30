@@ -17,9 +17,9 @@ The design was written for a 3B; the 3B+ is a drop-in and slightly better:
 
 | Board | Job | Notes |
 | --- | --- | --- |
-| ESP32-C3 SuperMini #1 | bridge on the Pi's UART (D.A.S.H `bridge/`) | runs as written. No antenna socket; fine to start, swap for a C3 with one later for Bluetooth range |
-| ESP32-C3 SuperMini #2 | fob module | add the DS3231 clock and battery when you build it |
-| ESP32-C3 SuperMini #3 | cooler (DS18B20 probes on one pin) | |
+| ESP32-C3 SuperMini #1 | bridge on the Pi's UART, with the fob wired to it (D.A.S.H `bridge/`, C3 build) | lowest parked draw; wiring in [brain/os](../brain/os/README.md) and [modules/fob](../modules/fob/README.md). No antenna socket; swap for a C3 with one later for Bluetooth range |
+| ESP32-C3 SuperMini #2 | cooler (DS18B20 probes on one pin) | |
+| ESP32-C3 SuperMini #3 | spare, or the weather or camera power controller later | |
 | ESP32 30-pin #1 | DASH device | DASH's pin plan is for this classic ESP32 |
 | ESP32 30-pin #2 | DIY OBD2 reader, if you want to skip the WiCAN for now | the classic ESP32 has a CAN controller: add an SN65HVD230 board (about $5) and an OBD2 pigtail; pinout in `modules/obd2` |
 | ESP32 30-pin #3 | spare for testing, or the camera power controller later | |
