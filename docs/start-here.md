@@ -1,6 +1,7 @@
 # Start here: the first build
 
-What Wizard owns today: a **Raspberry Pi 3B+** and **one ESP32 board**. This is
+What Wizard owns today: a **Raspberry Pi 3B+**, **3 ESP32-C3 SuperMini** boards and
+**3 ESP32 30-pin dev boards** (ESP32-WROOM-32, CH340, with screw-terminal shields). This is
 how to get Atlas doing something useful with that, then what to buy, in order.
 
 ## Pi 3B+ notes
@@ -11,6 +12,20 @@ The design was written for a 3B; the 3B+ is a drop-in and slightly better:
 - Its built-in Wi-Fi also does 5 GHz, so Truck Share can run faster on 5 GHz
   later. DASH and the ESP-NOW modules stay on 2.4 GHz channel 6.
 - It draws about 0.5 W more, still inside the power budget.
+
+## Which board does what
+
+| Board | Job | Notes |
+| --- | --- | --- |
+| ESP32-C3 SuperMini #1 | bridge on the Pi's UART (D.A.S.H `bridge/`) | runs as written. No antenna socket; fine to start, swap for a C3 with one later for Bluetooth range |
+| ESP32-C3 SuperMini #2 | fob module | add the DS3231 clock and battery when you build it |
+| ESP32-C3 SuperMini #3 | cooler (DS18B20 probes on one pin) | |
+| ESP32 30-pin #1 | DASH device | DASH's pin plan is for this classic ESP32 |
+| ESP32 30-pin #2 | DIY OBD2 reader, if you want to skip the WiCAN for now | the classic ESP32 has a CAN controller: add an SN65HVD230 board (about $5) and an OBD2 pigtail; pinout in `modules/obd2` |
+| ESP32 30-pin #3 | spare for testing, or the camera power controller later | |
+
+The screw-terminal shields are good for the truck: wires won't shake loose like
+jumper leads.
 
 ## Step 0: with only the Pi and the ESP
 
@@ -34,7 +49,7 @@ Pi, the setup script, flashing and wiring the ESP32, and a link test.
 
 | # | Buy | Why first | About |
 | --- | --- | --- | --- |
-| 1 | MeatPi WiCAN | OBD2 data in DASH and HA right away; no wiring | $42 |
+| 1 | MeatPi WiCAN, or an SN65HVD230 + OBD2 pigtail for a spare ESP32 | OBD2 data in DASH and HA right away | $42 (DIY: about $15) |
 | 2 | Witty Pi 4 Mini + 12 V LiFePO4 6 Ah (low-temp charge cut-off) + DC-DC charger with ignition sense + 5 V 4 A buck + fuses | clean shutdowns, parked wake-ups, never drains the truck | $110 to $150 |
 | 3 | SSD: X852 (often out of stock) or a USB mSATA enclosure for one of your 64 GB drives | NAS and boot disk off the SD card | $10 to $35 |
 | 4 | USB Wi-Fi adapter with antenna | finds home while the built-in Wi-Fi runs the truck network | $15 to $25 |
