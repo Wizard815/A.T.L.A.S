@@ -62,7 +62,6 @@ The WiCAN is still the no-wiring option.
 | 8, 10 | 14, 15 (UART) | bridge ESP RX, TX (`/dev/ttyAMA0`) |
 | 11 | 17 | 1-Wire: outside DS18B20 probe(s), 4.7 kΩ to 3V3 |
 | 16 | 23 | "awake" to the bridge: high while running, low after shutdown (`gpio-poweroff`) |
-| 18 | 24 | "please shut down" from the bridge (`gpio-shutdown`): low battery, ignition off |
 | 19, 21, 23, 24 | 10, 9, 11, 8 (SPI) | MCP2515 CAN board for OBD2 |
 | 22 | 25 | MCP2515 interrupt |
 | 29 | 5 | pairing button on the box |
@@ -88,12 +87,12 @@ Ethernet is free for the camp cam on a cable later.
 | 5, 6, 7 | fob lock, unlock, start (PC817s) |
 | 10 | ignition (ACC) sense (PC817) |
 | 0, 1 | DS3231 clock (I2C) |
-| 3 | 5 V buck enable (turns the Pi on and off) |
-| 4 | "please shut down" to Pi GPIO24 |
-| 2 | "awake" from Pi GPIO23 |
+| 3 | "awake" from Pi GPIO23 (`BRIDGE_AWAKE_PIN`) |
+| 4 | 5 V buck enable (`BRIDGE_WAKE_PIN`; today it pulses the Witty Pi, with the buck it holds the enable high) |
 
-Check against `bridge_config.h` in D.A.S.H before soldering; pins 8 (LED) and
-9 (BOOT) are left alone.
+These match `bridge_config.example.h` in D.A.S.H. "Please shut down" (ignition
+off, low battery) is a UART frame, so it needs no pin. Pins 8 (LED) and 9 (BOOT)
+are left alone.
 
 ## Power: lowest draw
 
@@ -103,12 +102,12 @@ The ESP is the power switch, so nothing else sits idle:
 truck ACC ─┐
            ├─ ideal diode ─ charger (13.5 V for LTO) ─ reserve pack ─ main fuse ─┬─ 3.3 V micro buck (always on, ~20 µA idle) ─ bridge C3, DS3231, fob
 overland ──┘                                                                     └─ 5 V 4 A buck, EN pin ─ Pi, SSD, LTE, Wi-Fi, Meshtastic
-                                                         EN = bridge pin 3 OR ignition (so the key always powers the Pi)
+                                                         EN = bridge pin 4 OR ignition (so the key always powers the Pi)
 ```
 
 - Ignition on: the 5 V buck turns on through the ignition line even if the ESP
   is stuck, so a firmware bug can never keep the Pi dark while driving.
-- Ignition off: the bridge asks the Pi to finish (GPIO24). The Pi syncs if home,
+- Ignition off: the bridge asks the Pi to finish (a UART frame). The Pi syncs if home,
   shuts down, drops GPIO23, and the bridge turns the 5 V buck off. Draw then is
   only the bridge.
 - Parked: the bridge keeps time, runs the fob schedule, scans for home hourly
