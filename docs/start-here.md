@@ -17,7 +17,7 @@ The design was written for a 3B; the 3B+ is a drop-in and slightly better:
 | Part | Job now |
 | --- | --- |
 | Pi 3B+ | truckd, Mosquitto, copyparty; built-in Wi-Fi joins your phone hotspot or home Wi-Fi as a client |
-| ESP32 | the bridge firmware from D.A.S.H (`bridge/`), on the Pi's UART. If it's an ESP32-C3 it runs as written; another ESP32 needs its pins changed. An ESP8266 can't do Bluetooth |
+| ESP32 | the bridge firmware from D.A.S.H (`bridge/`), on the Pi's UART. Builds for an ESP32-C3 SuperMini or a classic 30-pin ESP32 (`esp32dev`, Wizard's "ESP-32S" CH340 board). An ESP8266 can't do Bluetooth |
 | microSD | boot disk for now |
 
 - Power it from a good 12 V to 5 V 3 A car adapter. It's on with the truck.
@@ -26,6 +26,9 @@ The design was written for a 3B; the 3B+ is a drop-in and slightly better:
   a separate partition, until the Witty Pi and reserve battery arrive.
 - What works: Truck Share from the Pi, syncing when it sees home Wi-Fi as you pull
   in, DASH over the bridge. No OBD2, LTE or parked wake-ups yet.
+
+**Do it:** [brain/os/README.md](../brain/os/README.md) walks through flashing the
+Pi, the setup script, flashing and wiring the ESP32, and a link test.
 
 ## Buy list, in order
 

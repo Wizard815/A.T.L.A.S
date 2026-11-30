@@ -1,3 +1,174 @@
-# brain/os
+# brain/os: set up the Pi and the bridge
 
-Planned. See [docs/architecture.md](../../docs/architecture.md).
+Step by step for the first build: a Raspberry Pi 3B or 3B+ and one ESP32 board
+(an ESP32-C3 SuperMini, or a classic 30-pin ESP32 dev board like the
+"ESP-32S" CH340 boards). Why this order and what to buy next:
+[docs/start-here.md](../../docs/start-here.md).
+
+At the end you have Truck Share on the Pi, Mosquitto ready for truckd and
+DASH, and the ESP32 bridge talking to the Pi over its UART. truckd itself
+isn't written yet, so nothing sends real truck data today.
+
+## You need
+
+- the Pi, a microSD card (16 GB or more, A1 rated), a 5 V 2.5 A micro-USB
+  power supply for the desk;
+- the ESP32 and a USB cable that carries data (many charge-only cables don't);
+- 4 jumper wires (female-female, or bare wire into the breakout board's screw
+  terminals);
+- a computer on the same Wi-Fi.
+
+## 1. Flash the Pi
+
+1. Install Raspberry Pi Imager on the computer and open it.
+2. Device: Raspberry Pi 3. OS: Raspberry Pi OS (other), **Raspberry Pi OS Lite
+   (64-bit)**. Storage: the microSD card.
+3. When it asks about OS customisation, choose Edit settings:
+   - hostname `atlas`;
+   - your username and a password;
+   - your home Wi-Fi name and password, and your country;
+   - Services: enable SSH.
+4. Write, put the card in the Pi, power it on, and wait about 2 minutes.
+
+## 2. Run the setup
+
+From the computer:
+
+```sh
+ssh <you>@atlas.local
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y git
+git clone https://github.com/Wizard815/A.T.L.A.S.git atlas
+sudo atlas/brain/os/setup.sh
+sudo reboot
+```
+
+If you have a spare USB stick for the share files, plug it in and use
+`sudo atlas/brain/os/setup.sh --data /dev/sda1` instead (format it first with
+`sudo mkfs.ext4 /dev/sda1`; this erases it). Step 6 explains why.
+
+The script ([setup.sh](setup.sh)), safe to run again:
+
+| Part | Result |
+| --- | --- |
+| UART | `/dev/ttyAMA0` at 115200 for the bridge (`dtoverlay=miniuart-bt`), serial console off |
+| Awake pin | GPIO23 (header pin 16) high while the Pi runs, low at power-off (`gpio-poweroff`) |
+| Mosquitto | port 1883, user `atlas`, no anonymous logins |
+| Truck Share | copyparty 1.20.26 on port 3923 with [copyparty.conf](../copyparty.conf), as the `atlas` user, files in `/srv/atlas/share` |
+| Passwords | made once, kept in `/etc/atlas/passwords` (root only) |
+
+Check it after the reboot:
+
+```sh
+sudo cat /etc/atlas/passwords
+systemctl status atlas-share mosquitto --no-pager
+```
+
+Then open `http://atlas.local:3923` on your phone. Log in as `owner` to upload.
+
+## 3. Flash the ESP32
+
+On the computer (Windows, macOS or Linux):
+
+1. Install Python 3, then `pip install platformio`.
+2. Windows and macOS may need the CH340 USB driver (from WCH) before the board
+   shows up. A C3 SuperMini needs no driver.
+3. Get the bridge firmware and make its config:
+
+   ```sh
+   git clone https://github.com/Wizard815/D.A.S.H.git
+   cd D.A.S.H
+   git checkout claude/project-thread-mk9wj5   # until the bridge is on main
+   cd bridge
+   cp include/bridge_config.example.h include/bridge_config.h
+   ```
+
+   With no DASH yet, leave `BRIDGE_DASH_MAC` and `BRIDGE_ESPNOW_KEY` empty.
+   Set `BRIDGE_HOME_SSIDS` to your home Wi-Fi name.
+4. Plug in the ESP32 and flash it:
+
+   ```sh
+   pio run -e esp32dev -t upload       # classic ESP32 (ESP-32S, 30 pins)
+   pio run -e c3_supermini -t upload   # ESP32-C3 SuperMini
+   ```
+
+   If it stops at "Connecting...", hold the board's BOOT button until the
+   upload starts.
+5. Watch it: `pio device monitor`. With nothing wired it says it's in scan
+   mode and goes to sleep. That's right: it thinks the Pi is off.
+
+## 4. Wire the ESP32 to the Pi
+
+Power both off first. Both run on 3.3 V signals, so wire them straight.
+
+| Pi header pin | Pi signal | Classic ESP32 | C3 SuperMini |
+| --- | --- | --- | --- |
+| 6 | GND | GND | GND |
+| 8 | GPIO14 (TXD) | 16 (RX2) | 20 |
+| 10 | GPIO15 (RXD) | 17 (TX2) | 21 |
+| 16 | GPIO23 (awake) | 27 (D27) | 3 |
+
+Pin 1 is the corner pin nearest the SD card end of the header, on the inner
+row; even pins are on the outer edge.
+
+Power the ESP32 from its USB cable for now (to the computer, so you can watch
+its log). In the truck, feed its VIN or 5V pin from Pi header pin 2 or 4 (5 V)
+instead. Never both at once.
+
+The Witty Pi wake line (ESP32 25, C3 pin 4) waits until the Witty Pi arrives.
+
+## 5. Test the link
+
+Power on the Pi. The ESP32's log shows `bridge: MAC ..., channel 6`. On the
+Pi:
+
+```sh
+stty -F /dev/ttyAMA0 115200 raw -echo
+cat /dev/ttyAMA0 &
+echo '{"m":"bridge","t":"ping"}' > /dev/ttyAMA0
+```
+
+You should see `{"m":"bridge","t":"pong","mac":"...","dash":false}`. Stop the
+reader with `kill %1`.
+
+To send DASH a short pretend drive, copy `tools/atlas-sim.sh` from D.A.S.H to
+the Pi and run `atlas-sim.sh lines > /dev/ttyAMA0`. Any DASH with the Atlas
+mod on channel 6 shows it. Over MQTT instead:
+`atlas-sim.sh mqtt atlas.local` (add `-u atlas -P <MQTT_PW>` to the
+`mosquitto_pub` line in the script).
+
+## 6. Before it goes in the truck
+
+Without the Witty Pi, the Pi loses power the moment the ignition goes off, and
+that can corrupt the SD card. Make the system read-only:
+
+```sh
+sudo raspi-config nonint do_overlayfs 0
+sudo reboot
+```
+
+Everything on the SD card now resets at each boot, so uploads to Truck Share
+vanish unless the share is on a USB stick (`--data` in step 2). To change
+settings later, turn it off with `do_overlayfs 1`, reboot, change, turn it on
+again.
+
+Power the Pi from a good 12 V to 5 V 3 A car adapter (switched with the
+ignition), not a phone charger port.
+
+## What goes wrong
+
+- **`ssh: Could not resolve hostname atlas.local`:** the Pi isn't on Wi-Fi.
+  Check the Wi-Fi name, password and country in Imager and flash again, or
+  find the Pi's address in your router.
+- **No pong:** TX and RX swapped (Pi TXD goes to the ESP's RX), GND missing,
+  or the reboot after setup didn't happen. `ls -l /dev/serial0` should point
+  at `ttyAMA0`.
+- **ESP32 log says scan mode while the Pi runs:** the awake wire is off or on
+  the wrong pin. `pinctrl get 23` on the Pi should say `hi`.
+- **Upload fails on the ESP32:** charge-only cable, missing CH340 driver, or
+  hold BOOT.
+- **copyparty won't start:** `journalctl -u atlas-share -n 50`. A typo in
+  `/etc/atlas/copyparty.conf` is the usual cause.
+- **The classic ESP32 drains the battery while parked:** it draws about
+  10 mA even asleep (its USB chip and regulator). Fine while it's powered from
+  the Pi; for parked scan mode use a C3 SuperMini.
