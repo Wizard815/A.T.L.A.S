@@ -70,6 +70,31 @@ truckd keeps only the Share controls:
 - Answers `202 {"id": "c_..."}`; the result is published on `dash/v1/atlas/cmd`:
   `{"m":"atlas","t":"cmd","id":"c_...","c":"start","ok":1,"err":""}`.
 
+## Dashboard
+
+The page at `http://atlas.local` ([dashboard.md](dashboard.md)) uses two routes.
+
+| Route | Who | Does |
+| --- | --- | --- |
+| `GET /api/dashboard` | anyone; owner sees all | `{"status": {...}}` for strangers; links, mods, power, 24 h graph, brain, `lte`, `wifi` and logs for the owner |
+| `POST /api/dashboard/act` | owner | one change, checked before truckd does it (below). Answers `{"words": "done"}` or `400 {"words": "<what's wrong>"}` |
+
+| `do` | Fields | Does |
+| --- | --- | --- |
+| `lte` | `on` | 4G modem on or off (off = powered down, sync waits for Wi-Fi) |
+| `lte_cap` | `cap_gb` (0.1 to 1000), `day` (1 to 28) | the monthly cap and billing day |
+| `hotspot` | `on` | share the uplink on the truck Wi-Fi |
+| `guests_net` | `on` | `Truck-Share` guests get internet (throttled) |
+| `antenna` | `antenna` | which antenna is plugged into the modem, one of `lte.antennas` |
+| `diversity` | `on` | use the second LTE lead (MIMO) |
+| `wifi_hidden` | `on` | hide the truck network's name |
+| `wifi_show` | `minutes` (1 to 60) | show the name for a while, then hide it again |
+| `wifi_pass` | `password` (8 to 63 plain characters) | new WPA2 password; never sent back |
+| `sync_now`, `restart` | none | sync now; restart truckd |
+
+Anything else is refused. The owner key goes in `Authorization: Bearer`, never
+a cookie, so other pages can't send these.
+
 ## Offline brain
 
 Questions from DASH, S.C.R.E.E.N and voice, answered at home when home can be
@@ -103,7 +128,21 @@ Which brain answers:
    OpenAI-compatible chat endpoint (FAITH's `/v1/chat/completions` with a
    `faith token` for the truck, or Argos). With `brain.home_over_lte: false`,
    home is used only on home Wi-Fi, never over LTE. A question is a few KB.
-3. **Nobody**: `503 {"error": "No brain right now: home can't be reached and no phone is answering. Turn on Offline truck brain in the DASH app."}`.
+3. **Cloud**, only when `brain.cloud_url` is set (https only) and the 4G data
+   is under 95 % of the cap: an OpenAI-style API such as OpenRouter, with the key
+   from `brain.cloud_key_env`. Off by default. It gets no position, mesh or
+   family data, just the question and the truck readings the question needs.
+   A question is a few KB, and it shows on the 4G page as "brain (cloud)".
+4. **Nobody**: `503 {"error": "No brain right now: home can't be reached and no phone is answering. Turn on Offline truck brain in the DASH app."}`.
+
+```yaml
+brain:
+  home_url: http://argos.lan:8080/v1
+  home_over_lte: true
+  cloud_url: ""                 # e.g. https://openrouter.ai/api/v1; empty = off
+  cloud_key_env: ATLAS_CLOUD_KEY
+  cloud_model: google/gemma-4-26b-a4b-it
+```
 
 A phone answer with `ok: false` (its model is still loading, say) is passed on
 as `200 {"ok": false, "text": "<its words>"}`. The phone's brain only looks:

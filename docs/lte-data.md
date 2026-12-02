@@ -1,7 +1,13 @@
 # LTE data budget
 
 The modem is a Quectel EC25-AF (Verizon-certified) on a bundled dedicated
-hotspot line: 15 GB of high-speed data a month. truckd keeps Atlas well under it.
+hotspot line. truckd counts every byte and keeps Atlas under the cap you set:
+**10 GB a month** for Wizard's line (set it to your plan's high-speed data, a
+little under). Change it any time on the dashboard's 4G page.
+
+Atlas works without a modem too: everything on the truck network keeps going,
+and internet comes from the phone's hotspot, Bluetooth tethering, home Wi-Fi
+or Starlink ([uplinks.md](uplinks.md)). The 4G page then says "No 4G modem".
 
 ## What goes over LTE
 
@@ -22,8 +28,11 @@ hotspot line: 15 GB of high-speed data a month. truckd keeps Atlas well under it
 - The month resets on the plan's billing day (`lte.billing_day`, default 1).
 - `GET /api/status` and the `sync` frame show `lte_used` and `lte_cap` so DASH and
   HA can show them. HA gets a sensor `sensor.atlas_lte_used`.
-- The carrier's count can differ slightly from the modem's. The default cap is
-  14 GB so there is room.
+- The carrier's count can differ slightly from the modem's, so set the cap a
+  little under the plan (10 GB on a 15 GB plan leaves plenty).
+- The 4G page shows the month's use against the cap, an estimate for the month's
+  end at the current rate, what used it (sync, thumbnails, owner hotspot,
+  guests, cloud brain) and each day of the last 30.
 
 ## Limits
 
@@ -31,7 +40,7 @@ hotspot line: 15 GB of high-speed data a month. truckd keeps Atlas well under it
 | --- | --- |
 | under 70 % | everything in the table above |
 | 70 % | stop thumbnails; guest internet drops to 1 Mbit/s |
-| 80 % (about 12 GB) | warning to the phone, DASH and HA; guest internet off |
+| 80 % (8 GB on a 10 GB cap) | warning to the phone, DASH and HA; guest internet off |
 | 95 % | only frames, events and heartbeat; owner hotspot still works, with a warning |
 | 100 % of the cap | LTE off for sync except alarms (about 1 KB each) until the month resets |
 
@@ -44,7 +53,8 @@ can't be blocked reliably, so the caps do the work.
 ```yaml
 lte:
   apn: vzwinternet
-  cap_gb: 14
+  cap_gb: 10          # the 4G page changes it
+  plan_gb: 15         # shown for reference
   billing_day: 1
   warn_percent: 80
   guest:
@@ -52,6 +62,18 @@ lte:
     mbit: 2
     mb_per_day: 200
 ```
+
+## Controls (dashboard, 4G page)
+
+| Control | Does |
+| --- | --- |
+| 4G on/off | powers the modem down (AT+CFUN=0). Sync waits for Wi-Fi; alarms go by Meshtastic |
+| Monthly cap, billing day | the limits above follow the new cap at once |
+| Hotspot | shares the uplink on the truck Wi-Fi |
+| Guests get internet | `Truck-Share` guests too, at 2 Mbit/s and 200 MB a day each |
+| Antenna | which antenna is on the modem's cable: roof (2-in-1), camp mast, or the modem's stubs. Swap the cable at the box, then pick it here; truckd logs signal before and after, so you can compare |
+| Second lead (MIMO) | uses both LTE leads (AT+QCFG="divctl"). Leave it on unless a lead is unplugged |
+| Signal | bars from RSRP: 4 above -90 dBm, 3 to -100, 2 to -110, 1 to -120 |
 
 What goes wrong:
 

@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Atlas</title>
+<style>
+:root {
+  --bg: #f4f1ea; --card: #fffdf8; --ink: #1f1d1a; --muted: #6b665d; --line: #ddd6c8;
+  --accent: #2f6f5e; --accent-ink: #fff; --ok: #2f6f5e; --warn: #9a6200; --bad: #b3261e;
+  --truck: #2f6f5e; --house: #8a5a00; --bar: #e8e2d4; --focus: #c9a227;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --card: #1d2024; --ink: #ecebe7; --muted: #a29d93; --line: #33373d;
+    --accent: #5fb39b; --accent-ink: #0d1412; --ok: #5fb39b; --warn: #e0a33a; --bad: #ff8a80;
+    --truck: #5fb39b; --house: #e0a33a; --bar: #2a2e33;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 2; }
+header h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
+header .pill { margin-left: auto; }
+nav { display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 53px; z-index: 2; scrollbar-width: none; }
+nav button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+nav button[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+main { max-width: 960px; margin: 0 auto; padding: 16px; }
+section[hidden] { display: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.big { font-size: 28px; font-weight: 650; line-height: 1.15; }
+.sub { color: var(--muted); font-size: 14px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .off { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--muted); font-weight: 600; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.meter { height: 14px; background: var(--bar); border-radius: 7px; overflow: hidden; position: relative; margin: 10px 0 6px; }
+.meter > span { display: block; height: 100%; background: var(--accent); }
+.meter.warn > span { background: var(--warn); } .meter.bad > span { background: var(--bad); }
+.meter > b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--card); }
+.use { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.use:last-child { border-bottom: 0; }
+.use .meter { margin: 0; }
+button.act, .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.switch { position: relative; width: 52px; height: 32px; border-radius: 16px; border: 1px solid var(--line); background: var(--bar); cursor: pointer; flex: none; padding: 0; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--muted); transition: left .15s; }
+.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.switch[aria-checked="true"]::after { left: 23px; background: var(--accent-ink); }
+.switch-wrap { display: flex; align-items: center; gap: 8px; }
+.switch-wrap .state { font-size: 13px; color: var(--muted); min-width: 24px; }
+input, select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 60vh; overflow: auto; }
+svg text { fill: var(--muted); font-size: 11px; }
+svg[role="img"] { display: block; max-height: 260px; }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 18px; vertical-align: middle; }
+.bars i { width: 5px; background: var(--bar); border-radius: 1px; }
+.bars i.on { background: currentColor; }
+#toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; max-width: calc(100% - 32px); }
+#toast:empty { display: none; }
+.empty { color: var(--muted); padding: 8px 0; }
+.stack > * + * { margin-top: 12px; }
+.inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.inline > div { flex: 1 1 140px; }
+@media (max-width: 520px) { .big { font-size: 24px; } td, th { padding: 8px 4px; } }
+</style>
+</head>
+<body class="locked">
+<header>
+  <h1 id="name">Atlas</h1>
+  <span id="alive" class="pill off" role="status" aria-live="polite">Connecting</span>
+</header>
+<nav aria-label="Pages" id="tabs"></nav>
+<main>
+  <div id="pages"></div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+"use strict";
+const PAGES = [
+  ["status", "Status"], ["links", "Links"], ["mods", "Mods"], ["power", "Power"],
+  ["lte", "4G data"], ["wifi", "Wi-Fi"], ["brain", "Brain"], ["logs", "Logs and tools"],
+];
+const KEY = "atlas-owner";
+let snap = null, page = "status", busy = false;
+
+function token() { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } }
+function setToken(t) { try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch {} }
+const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = (id) => document.getElementById(id);
+
+function ago(t) {
+  if (!t || !snap) return "never";
+  const s = Math.max(0, snap.status.now - t);
+  if (s < 60) return s + " s ago";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " days ago";
+}
+function span(s) {
+  const d = Math.floor(s / 86400), hr = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d} d ${hr} h` : hr ? `${hr} h ${m} min` : `${m} min`;
+}
+function pill(words, kind) { return `<span class="pill ${kind}">${h(words)}</span>`; }
+function stateKind(s) {
+  s = (s || "").toLowerCase();
+  if (["up", "connected", "on", "synced", "ok", "running"].includes(s)) return "ok";
+  if (["asleep", "searching", "waiting", "not set up", "off"].includes(s)) return "off";
+  if (["capped", "no sim", "down", "fault"].includes(s)) return "bad";
+  return "warn";
+}
+function gb(x) { return (x ?? 0).toFixed(x >= 10 ? 1 : 2) + " GB"; }
+function sw(id, on, label, action, disabled) {
+  return `<span class="switch-wrap"><span class="state" aria-hidden="true">${on ? "On" : "Off"}</span><button class="switch" role="switch" id="${id}" aria-checked="${on}" aria-label="${h(label)}" data-act="${action}" ${disabled ? "disabled" : ""}></button></span>`;
+}
+function barsHtml(n) {
+  let o = `<span class="bars" aria-hidden="true">`;
+  for (let i = 1; i <= 4; i++) o += `<i class="${i <= n ? "on" : ""}" style="height:${4 + i * 3.5}px"></i>`;
+  return o + `</span>`;
+}
+
+function buildTabs() {
+  const nav = $("tabs");
+  nav.innerHTML = PAGES.map(([id, label]) =>
+    `<button data-tab="${id}" ${id === page ? 'aria-current="page"' : ""}>${label}</button>`).join("");
+  nav.querySelectorAll("button").forEach((b) => b.onclick = () => {
+    page = b.dataset.tab;
+    nav.querySelectorAll("button").forEach((x) => x.removeAttribute("aria-current"));
+    b.setAttribute("aria-current", "page");
+    try { history.replaceState(null, "", "#" + page); } catch {}
+    render();
+  });
+}
+
+// ---------- pages ----------
+function pStatus(s) {
+  const st = s.status;
+  const lteP = st.lte_cap ? Math.min(100, st.lte_gb / st.lte_cap * 100) : 0;
+  const cards = [
+    ["Running for", span(st.now - st.up_since), `since ${new Date(st.up_since * 1000).toLocaleString()}`],
+    ["Running on", { truck: "Truck battery", house: "House battery", reserve: "Reserve battery" }[st.supply] || st.supply, st.supply === "reserve" ? "Reserve keeps Atlas alive. Charge the house battery." : ""],
+    ["Internet", st.uplink || "none", st.signal ? "Signal " + st.signal : ""],
+    ["Sync home", st.sync, ""],
+    ["4G data this month", `${gb(st.lte_gb)} of ${gb(st.lte_cap)}`, `${Math.round(lteP)} % used`],
+    ["Pi temperature", st.cpu_c.toFixed(0) + " °C", st.cpu_c >= 75 ? "Hot: the Pi slows down above 80 °C" : "Normal"],
+    ["Disk free", st.disk_free_gb.toFixed(1) + " GB", st.disk_free_gb < 5 ? "Low: big files wait until there's room" : ""],
+  ];
+  let o = `<div class="grid">`;
+  if (st.fault) o += `<div class="card" style="grid-column:1/-1"><h2>Problem</h2><div class="bad"><strong>${h(st.fault)}</strong></div></div>`;
+  for (const [t, v, sub] of cards) o += `<div class="card"><h2>${t}</h2><div class="big">${h(v)}</div>${sub ? `<div class="sub">${h(sub)}</div>` : ""}</div>`;
+  o += `</div>`;
+  o += ownerBox(s);
+  return o;
+}
+function ownerBox(s) {
+  if (s.owner) return `<div class="card" style="margin-top:12px"><div class="row"><div><strong>Owner</strong><div class="sub">This browser has the owner key. Everything is shown.</div></div><button class="act" id="forget">Forget key</button></div></div>`;
+  return `<div class="card" style="margin-top:12px"><h2>Owner</h2><p class="sub" style="margin-top:0">Links, mods, power, 4G, Wi-Fi, the brain and logs are for the owner. Paste the owner key from the DASH app (Settings, Atlas, Owner key).</p>
+  <form id="keyform" class="inline"><div><label for="key">Owner key</label><input id="key" type="password" autocomplete="off" style="width:100%"></div><button class="act primary" type="submit">Unlock</button></form></div>`;
+}
+function needOwner() { return `<div class="card"><p class="empty">This page is for the owner. Unlock it on the Status page.</p></div>`; }
+
+function pLinks(s) {
+  if (!s.owner) return needOwner();
+  if (!s.links?.length) return `<div class="card"><p class="empty">No links yet.</p></div>`;
+  return `<div class="card"><h2>What Atlas is connected to</h2><table><thead><tr><th>Device</th><th>How</th><th>State</th><th>Last heard</th></tr></thead><tbody>${
+    s.links.map((l) => `<tr><td><strong>${h(l.name)}</strong>${l.detail ? `<div class="sub">${h(l.detail)}</div>` : ""}</td><td>${h(l.via)}</td><td>${pill(l.state, stateKind(l.state))}</td><td class="sub">${l.state === "not set up" ? "" : ago(l.heard)}</td></tr>`).join("")
+  }</tbody></table></div>`;
+}
+
+function pMods(s) {
+  if (!s.owner) return needOwner();
+  if (!s.mods?.length) return `<div class="card"><p class="empty">No mods installed.</p></div>`;
+  return `<div class="grid">${s.mods.map((m) => `<div class="card"><div class="row" style="padding-top:0"><strong>${h(m.name)}</strong>${pill(m.on ? "On" : "Off", m.on ? "ok" : "off")}</div>
+    <div>${h(m.summary)}</div>${m.warn ? `<div style="margin-top:6px">${pill(m.warn, "warn")}</div>` : ""}<div class="sub" style="margin-top:6px">Heard ${ago(m.heard)}</div></div>`).join("")}</div>`;
+}
+
+function pPower(s) {
+  if (!s.owner) return needOwner();
+  let o = `<div class="grid">`;
+  for (const p of s.power || []) {
+    o += `<div class="card"><h2>${h(p.name)}</h2><div class="big">${p.v.toFixed(2)} V${p.pct != null ? ` · ${p.pct} %` : ""}</div><div class="sub">${
+      [p.in != null ? `in ${p.in} W` : "", p.out != null ? `out ${p.out} W` : "", p.note || ""].filter(Boolean).join(" · ")}</div></div>`;
+  }
+  o += `</div><div class="card" style="margin-top:12px"><h2>Last 24 hours</h2>${graph(s.graph || [])}</div>`;
+  return o;
+}
+function graph(pts) {
+  if (pts.length < 2) return `<p class="empty">Not enough readings yet.</p>`;
+  const W = 600, H = 240, L = 50, R = 10, T = 10, B = 26;
+  const vs = pts.flatMap((p) => [p.truck, p.house]).filter((v) => v > 0);
+  let lo = Math.floor(Math.min(...vs) * 2) / 2 - .5, hi = Math.ceil(Math.max(...vs) * 2) / 2 + .5;
+  const t0 = pts[0].at, t1 = pts[pts.length - 1].at;
+  const x = (t) => L + (t - t0) / (t1 - t0) * (W - L - R), y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+  const line = (k) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.at).toFixed(1)},${y(p[k]).toFixed(1)}`).join("");
+  let g = "";
+  for (let v = Math.ceil(lo); v <= hi; v += 1) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" style="font-size:15px">${v} V</text>`;
+  for (let i = 0; i <= 4; i++) { const t = t0 + (t1 - t0) * i / 4; g += `<text x="${x(t)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}" style="font-size:15px">${new Date(t * 1000).toLocaleTimeString([], { hour: "numeric" })}</text>`; }
+  const last = pts[pts.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Truck battery now ${last.truck.toFixed(1)} volts, house battery now ${last.house.toFixed(1)} volts, over the last 24 hours">${g}
+    <path d="${line("truck")}" fill="none" stroke="var(--truck)" stroke-width="2"/><path d="${line("house")}" fill="none" stroke="var(--house)" stroke-width="2" stroke-dasharray="6 4"/></svg>
+    <div class="legend"><span><i style="background:var(--truck)"></i>Truck (solid)</span><span><i style="background:var(--house)"></i>House (dashed)</span></div>`;
+}
+
+function pLTE(s) {
+  if (!s.owner) return needOwner();
+  const l = s.lte;
+  if (!l || !l.present) return `<div class="card"><h2>4G</h2><p>No 4G modem found. Everything on the truck network still works.</p><p class="sub">Internet comes from your phone's hotspot (Atlas joins it with the USB Wi-Fi adapter), Bluetooth tethering, home Wi-Fi or Starlink. See the Wi-Fi page.</p></div>`;
+  const pct = l.cap_gb ? l.used_gb / l.cap_gb * 100 : 0;
+  const mk = pct >= 95 ? "bad" : pct >= 70 ? "warn" : "";
+  const resets = l.resets_at ? new Date(l.resets_at * 1000).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+  let o = `<div class="grid">`;
+  o += `<div class="card" style="grid-column:1/-1"><h2>Data this month</h2>
+    <div class="big">${gb(l.used_gb)} <span class="sub" style="font-size:16px">of ${gb(l.cap_gb)} cap</span></div>
+    <div class="meter ${mk}" role="meter" aria-valuemin="0" aria-valuemax="${l.cap_gb}" aria-valuenow="${l.used_gb.toFixed(2)}" aria-label="4G data used"><span style="width:${Math.min(100, pct)}%"></span><b style="left:70%"></b><b style="left:80%"></b><b style="left:95%"></b></div>
+    <div class="sub">Marks at 70, 80 and 95 %, where Atlas starts saving data · ${Math.round(pct)} % used${resets ? ` · resets ${resets}` : ""}${l.project_gb ? ` · about ${gb(l.project_gb)} by then at this rate` : ""}</div>
+    <div style="margin-top:8px"><strong>Now:</strong> ${h(l.limit)}</div>
+    ${l.warn ? `<div style="margin-top:6px">${pill(l.warn, "warn")}</div>` : ""}</div>`;
+  o += `<div class="card"><h2>Connection</h2>
+    <div class="row"><span>State</span>${pill(l.state, stateKind(l.state))}</div>
+    <div class="row"><span>Signal</span><span class="${l.bars >= 2 ? "ok" : l.bars ? "warn" : "bad"}">${barsHtml(l.bars)} ${l.bars} of 4${l.rsrp ? ` · ${l.rsrp} dBm` : ""}</span></div>
+    <div class="row"><span>Network</span><span>${h([l.carrier, l.tech].filter(Boolean).join(" · ") || "none")}</span></div>
+    <div class="row"><span>4G on</span>${sw("sw-lte", l.on, "4G modem on", "lte")}</div></div>`;
+  o += `<div class="card"><h2>Antenna</h2>
+    <div class="row"><span>In use</span><strong>${h(l.antenna)}</strong></div>
+    <div><label for="ant">Antenna plugged into the modem</label><div class="inline"><div><select id="ant" style="width:100%">${(l.antennas || []).map((a) => `<option ${a === l.antenna ? "selected" : ""}>${h(a)}</option>`).join("")}</select></div><button class="act" id="ant-save">Use this</button></div>
+    <p class="sub">Swap the cable at the box first, then pick it here so signal readings and the log match. Atlas rechecks signal after a change.</p></div>
+    <div class="row"><span>Second lead (MIMO)<div class="sub">Better at the edge of coverage</div></span>${sw("sw-div", l.diversity, "Use second LTE lead", "diversity")}</div></div>`;
+  o += `<div class="card"><h2>Limit</h2>
+    <form id="capform" class="stack"><div class="inline"><div><label for="cap">Monthly cap (GB)</label><input id="cap" type="number" min="0.1" max="1000" step="0.5" value="${l.cap_gb}" style="width:100%"></div>
+    <div><label for="day">Billing day</label><input id="day" type="number" min="1" max="28" value="${l.billing_day}" style="width:100%"></div></div>
+    <button class="act primary" type="submit">Save limit</button></form>
+    <p class="sub">${l.plan_gb ? `Plan: ${gb(l.plan_gb)}. ` : ""}Keep the cap a little under the plan; the carrier counts slightly more than the modem. At 70 % thumbnails stop, at 80 % guests lose internet, at 95 % only alarms and heartbeat, at 100 % only alarms.</p></div>`;
+  o += `<div class="card"><h2>Sharing</h2>
+    <div class="row"><span>Hotspot<div class="sub">Share this internet on the truck Wi-Fi</div></span>${sw("sw-hot", l.hotspot_on, "Share internet on the truck Wi-Fi", "hotspot")}</div>
+    <div class="row"><span>Guests get internet<div class="sub">2 Mbit/s and 200 MB a day each</div></span>${sw("sw-guest", l.guests_net, "Guests get internet", "guests_net", !l.hotspot_on)}</div></div>`;
+  o += `</div>`;
+  if (l.by_what?.length) {
+    const max = Math.max(...l.by_what.map((u) => u.mb), 1);
+    o += `<div class="card" style="margin-top:12px"><h2>What used it</h2>${l.by_what.map((u) =>
+      `<div class="use"><span>${h(u.what)}</span><div class="meter" aria-hidden="true"><span style="width:${u.mb / max * 100}%"></span></div><strong style="white-space:nowrap">${u.mb >= 1000 ? (u.mb / 1000).toFixed(2) + " GB" : Math.round(u.mb) + " MB"}</strong></div>`).join("")}</div>`;
+  }
+  if (l.days?.length) o += `<div class="card" style="margin-top:12px"><h2>Each day</h2>${dayBars(l.days)}</div>`;
+  return o;
+}
+function dayBars(days) {
+  const W = 600, H = 200, B = 30, max = Math.max(...days.map((d) => d.mb), 1), bw = W / days.length;
+  let g = "";
+  days.forEach((d, i) => {
+    const bh = d.mb / max * (H - B - 14);
+    g += `<rect x="${i * bw + 2}" y="${H - B - bh}" width="${bw - 4}" height="${bh}" rx="2" fill="var(--accent)"><title>${new Date(d.day * 1000).toLocaleDateString()}: ${Math.round(d.mb)} MB</title></rect>`;
+    if (i % 7 === 0) g += `<text x="${i ? i * bw + bw / 2 : 0}" y="${H - 8}" text-anchor="${i ? "middle" : "start"}" style="font-size:16px">${new Date(d.day * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}</text>`;
+  });
+  const top = days.reduce((a, b) => (b.mb > a.mb ? b : a));
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Data per day for the last ${days.length} days; most was ${Math.round(top.mb)} MB">${g}<text x="0" y="14" style="font-size:16px">${Math.round(max)} MB</text></svg>`;
+}
+
+function pWiFi(s) {
+  if (!s.owner) return needOwner();
+  const w = s.wifi;
+  if (!w) return `<div class="card"><p class="empty">Wi-Fi isn't reported yet.</p></div>`;
+  const shown = w.shown_until && w.shown_until > s.status.now;
+  const nameState = !w.hidden ? "Name shown" : shown ? `Name shown for ${Math.ceil((w.shown_until - s.status.now) / 60)} more min` : "Name hidden";
+  let o = `<div class="grid">`;
+  o += `<div class="card"><h2>Truck network</h2><div class="big">${h(w.ssid)}</div><div class="sub">${w.clients} connected${w.channel ? ` · channel ${w.channel}` : ""}</div>
+    <div class="row"><span>Name</span>${pill(nameState, w.hidden && !shown ? "off" : "ok")}</div>
+    <div class="row"><span>Hide network name<div class="sub">Devices that know it still join</div></span>${sw("sw-hide", w.hidden, "Hide network name", "wifi_hidden")}</div>
+    ${w.hidden ? `<div class="row"><span>Let a guest find it</span><button class="act" id="show10">Show for 10 min</button></div>` : ""}</div>`;
+  o += `<div class="card"><h2>Password</h2><p class="sub" style="margin-top:0">${w.password_set ? "A password is set. It's never shown here." : "No password yet. Set one now."}</p>
+    <form id="passform" class="stack"><div><label for="pass">New password (8 to 63 characters)</label><input id="pass" type="password" minlength="8" maxlength="63" autocomplete="new-password" style="width:100%"></div>
+    <div><label for="pass2">Type it again</label><input id="pass2" type="password" minlength="8" maxlength="63" autocomplete="new-password" style="width:100%"></div>
+    <button class="act primary" type="submit">Change password</button></form>
+    <p class="sub">Every device rejoins with the new password: re-pair DASH and S.C.R.E.E.N from the app, or they fall back to ESP-NOW and Bluetooth.</p></div>`;
+  o += `<div class="card"><h2>Internet for the truck</h2>
+    <div class="row"><span>Shared internet comes from</span><strong>${h(w.uplink)}</strong></div>
+    <div class="row"><span>USB Wi-Fi adapter joined to</span><strong>${h(w.outside || "nothing")}</strong></div>
+    ${s.lte?.present ? `<p class="sub">Hotspot and guest internet are on the 4G page.</p>` : `<p class="sub">No 4G modem: turn on your phone's hotspot and Atlas joins it.</p>`}</div>`;
+  return o + `</div>`;
+}
+
+function pBrain(s) {
+  if (!s.owner) return needOwner();
+  const b = s.brain;
+  if (!b) return `<div class="card"><p class="empty">The brain isn't reported yet.</p></div>`;
+  const who = { phone: "Your phone", home: "Home (Argos)", nobody: "Nobody" }[b.answering] || b.answering;
+  return `<div class="grid"><div class="card"><h2>Answering now</h2><div class="big">${h(who)}</div>${b.model ? `<div class="sub">${h(b.model)}</div>` : ""}</div>
+    <div class="card"><h2>Sources</h2>
+      <div class="row"><span>Phone</span><span>${h(b.phone || "not polling")}${b.phone_seen ? ` · ${ago(b.phone_seen)}` : ""}</span></div>
+      <div class="row"><span>Home</span><span>${h(b.home)}</span></div>
+      <div class="row"><span>Cloud</span><span>${h(b.cloud)}</span></div></div></div>
+    ${b.recent?.length ? `<div class="card" style="margin-top:12px"><h2>Recent questions</h2>${b.recent.map((r) => `<div class="row">${h(r)}</div>`).join("")}</div>` : ""}`;
+}
+
+function pLogs(s) {
+  if (!s.owner) return needOwner();
+  return `<div class="card"><h2>Tools</h2><div class="inline">
+      <button class="act" data-do="sync_now">Sync now</button>
+      <button class="act" data-do="restart" data-confirm="Restart truckd? The page comes back in about 10 seconds.">Restart truckd</button></div></div>
+    <div class="card" style="margin-top:12px"><h2>Log (newest last)</h2><pre>${h((s.logs || []).join("\n")) || "Nothing logged yet."}</pre></div>`;
+}
+
+const RENDER = { status: pStatus, links: pLinks, mods: pMods, power: pPower, lte: pLTE, wifi: pWiFi, brain: pBrain, logs: pLogs };
+
+function render() {
+  if (!snap) return;
+  const pages = $("pages");
+  const active = document.activeElement?.id;
+  // Don't redraw a page while someone is typing in it.
+  if (active && ["key", "cap", "day", "pass", "pass2", "ant"].includes(active)) return;
+  pages.innerHTML = `<section aria-label="${PAGES.find((p) => p[0] === page)[1]}">${RENDER[page](snap)}</section>`;
+  wire();
+  if (active && $(active)) $(active).focus();
+}
+
+function wire() {
+  const kf = $("keyform");
+  if (kf) kf.onsubmit = (e) => { e.preventDefault(); setToken($("key").value.trim()); refresh(true); };
+  const fg = $("forget");
+  if (fg) fg.onclick = () => { setToken(""); refresh(true); };
+  document.querySelectorAll(".switch[data-act]").forEach((b) => b.onclick = () => {
+    const on = b.getAttribute("aria-checked") !== "true";
+    act({ do: b.dataset.act, on }, on ? "Switched on" : "Switched off");
+  });
+  document.querySelectorAll("button[data-do]").forEach((b) => b.onclick = () => {
+    if (b.dataset.confirm && !confirmInline(b)) return;
+    act({ do: b.dataset.do }, "Done");
+  });
+  const cf = $("capform");
+  if (cf) cf.onsubmit = (e) => { e.preventDefault(); act({ do: "lte_cap", cap_gb: parseFloat($("cap").value), day: parseInt($("day").value, 10) }, "Limit saved"); };
+  const as = $("ant-save");
+  if (as) as.onclick = () => act({ do: "antenna", antenna: $("ant").value }, "Antenna changed. Checking signal");
+  const sh = $("show10");
+  if (sh) sh.onclick = () => act({ do: "wifi_show", minutes: 10 }, "Name shown for 10 minutes");
+  const pf = $("passform");
+  if (pf) pf.onsubmit = (e) => {
+    e.preventDefault();
+    const a = $("pass").value, b = $("pass2").value;
+    if (a !== b) return toast("The two passwords don't match. Type them again.");
+    if (a.length < 8 || a.length > 63) return toast("The password needs 8 to 63 characters.");
+    act({ do: "wifi_pass", password: a }, "Password changed. Devices rejoin with the new one", () => { $("pass").value = ""; $("pass2").value = ""; });
+  };
+}
+// A second tap confirms, instead of a browser dialog.
+function confirmInline(b) {
+  if (b.dataset.armed) return true;
+  b.dataset.armed = "1"; const old = b.textContent; b.textContent = "Tap again to confirm";
+  toast(b.dataset.confirm);
+  setTimeout(() => { delete b.dataset.armed; b.textContent = old; }, 4000);
+  return false;
+}
+
+let toastT;
+function toast(words) { $("toast").textContent = words; clearTimeout(toastT); toastT = setTimeout(() => $("toast").textContent = "", 4000); }
+
+async function act(body, done, after) {
+  if (busy) return;
+  busy = true;
+  try {
+    const r = await fetch("/api/dashboard/act", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { toast(done); after && after(); } else toast(j.words ? `Atlas said: ${j.words}` : `Atlas refused (${r.status}).`);
+  } catch { toast("Atlas isn't answering. Check you're on the truck Wi-Fi."); }
+  busy = false;
+  refresh();
+}
+
+async function refresh(force) {
+  try {
+    const t = token();
+    const r = await fetch("/api/dashboard", { headers: t ? { Authorization: "Bearer " + t } : {}, cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    snap = await r.json();
+    document.body.classList.toggle("locked", !snap.owner);
+    $("name").textContent = snap.status.name || "Atlas";
+    const a = $("alive");
+    if (snap.status.fault) { a.className = "pill bad"; a.textContent = "Problem"; }
+    else { a.className = "pill ok"; a.textContent = "Running"; }
+    if (force && t && !snap.owner) toast("That owner key didn't work. Copy it again from the DASH app.");
+    render();
+  } catch {
+    const a = $("alive"); a.className = "pill bad"; a.textContent = "Not answering";
+  }
+}
+
+page = (location.hash || "#status").slice(1);
+if (!RENDER[page]) page = "status";
+buildTabs();
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

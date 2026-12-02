@@ -9,6 +9,7 @@ The Go service on the Pi. See [docs/architecture.md](../../docs/architecture.md)
 | `internal/mesh` | last known place of each Meshtastic node, `node` frame | written, tested |
 | `internal/lights` | light channels, road-speed and parked-off rules, `lights` frame | written, tested |
 | `internal/uplink` | picks the uplink (home Wi-Fi, wired, Wi-Fi, Starlink, LTE, phone), failover, metered rules ([docs/uplinks.md](../../docs/uplinks.md)) | written, tested |
+| `internal/dashboard` | the page at `http://atlas.local`: status for anyone, links, mods, power, 4G data and controls, Wi-Fi, brain and logs for the owner ([docs/dashboard.md](../../docs/dashboard.md)); `cmd/atlas-dashboard-demo` runs it with made-up data | written, tested |
 | `internal/frame` | dash-mod v1 encoding (240-byte limit) | written |
 
 ```sh

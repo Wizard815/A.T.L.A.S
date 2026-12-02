@@ -3,23 +3,48 @@
 A simple web page served by truckd for checking and debugging Atlas, at
 `http://atlas.local` (port 80). Truck Share stays at `:3923`.
 
-| Page | Shows |
-| --- | --- |
-| Status | uptime, which supply is running it (`power` frame), sync state, LTE data used, CPU temperature, disk space |
-| Modules | every module and when it was last heard: bridge, fob, cooler, lights, cams, WiCAN, Meshtastic |
-| Power | truck, house and reserve volts, watts and percent, last 24 h graph |
-| Map | the offline map with the truck and the mesh friends |
-| Cams | the trail cams, when the camera hub is on |
-| Logs | the last 500 lines of truckd's log, and the bridge's UART lines |
-| Tools | Level here (tilt), restart truckd, ask for a sync now, shut down |
+| Page | Shows | Owner can |
+| --- | --- | --- |
+| Status | uptime, which supply is running it, internet, sync, 4G data used, Pi temperature, disk space | unlock with the owner key |
+| Links | every device Atlas talks to, how (truck Wi-Fi, ESP-NOW via the bridge, UART, USB, Bluetooth), its state and when it was last heard | |
+| Mods | each installed mod, on or off, its last line and any warning | |
+| Power | truck, house and reserve volts, watts and percent, last 24 h graph | |
+| 4G data | the month's use against the cap, what used it, each day, signal, carrier, antenna | 4G on/off, cap and billing day, hotspot, guest internet, antenna, second lead ([lte-data.md](lte-data.md)) |
+| Wi-Fi | the truck network's name, hidden or shown, devices connected, what the USB adapter joined | hide the name, show it for 10 minutes, change the password |
+| Brain | who answers DASH, S.C.R.E.E.N and voice now (phone, home, cloud) and recent questions | |
+| Logs and tools | truckd's log | sync now, restart truckd |
 
-Everything but Status needs the owner login (the same pairing as the phone).
+Later: Map (offline map with the truck and mesh friends) and Cams.
+
+Everything but Status needs the owner key (the same pairing as the phone). The
+page asks for it once and keeps it in the browser. Routes: `GET /api/dashboard`
+and `POST /api/dashboard/act` ([api.md](api.md), "Dashboard").
+
+Try it without a truck: `cd brain/truckd && go run ./cmd/atlas-dashboard-demo`,
+open `http://127.0.0.1:8099`, owner key `demo-owner-key` (`-no-modem` for a
+truck without 4G).
+
+## The truck network
+
+The Pi's built-in Wi-Fi is the truck network (hostapd), and everything joins it:
+your phone, DASH, S.C.R.E.E.N, cams and guests. The 4G modem has no Wi-Fi of its
+own; it's a USB card, and the Pi shares its internet when the hotspot is on.
+The USB Wi-Fi adapter joins outside networks (home, your phone's hotspot, a
+campground, Starlink) ([uplinks.md](uplinks.md)).
+
+- **Hidden name, on by default.** Devices that know it (DASH, S.C.R.E.E.N, your
+  phone) still join. To let a guest find it, tap **Show for 10 minutes**; the
+  Wi-Fi QR also works hidden (it carries `H:true`).
+- Hiding isn't security: phones set up for a hidden network call out its name
+  to find it. The password (WPA2, 8 to 63 characters) is what keeps people out.
+- A new password makes every device rejoin. DASH and S.C.R.E.E.N get it from
+  the app when you re-pair; until then they fall back to ESP-NOW and Bluetooth.
 
 ## How to reach it
 
 | Way | When | How |
 | --- | --- | --- |
-| Truck Wi-Fi | normal | join `Truck-Share` (owner) and open `http://atlas.local` |
+| Truck Wi-Fi | normal | join the truck network (owner) and open `http://atlas.local` |
 | Ethernet jack on the box | Wi-Fi broken, or setting it up | a panel-mount RJ45 on the box wired to the Pi's own port. Plug in a laptop: the Pi gives it an address (`192.168.7.x`), then `http://192.168.7.1` and `ssh` work |
 | Home network | parked at home | `http://atlas.local` over home Wi-Fi or WireGuard while the Pi is awake |
 | Status LED and button | no screen at all | LED: green blinking = running, solid = syncing, amber = on reserve, red = fault. Hold the button 5 s for pairing, 15 s for a clean shutdown |
