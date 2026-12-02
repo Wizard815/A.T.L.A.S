@@ -16,6 +16,9 @@ main box stays the same when you add one.
 | Lights | light bar, ditch, rock and amber lights from DASH, with road-speed lock | planned |
 | House power | a big external battery or power station with solar runs Atlas at camp | planned |
 | Mesh map | where each Meshtastic friend was last heard, on the offline map and DASH | planned |
+| Water | camp water tanks: litres, days left, freeze warning | planned |
+| Camp panel | a guest page with camp info, weather, water and music | planned |
+| Music | the SSD's music (and Spotify Connect) to a Bluetooth speaker | planned |
 
 OBD2 (WiCAN) and GPS (LTE modem) already cover trip and engine data.
 
@@ -222,3 +225,69 @@ Atlas makes its own from the OpenStreetMap data it already keeps:
    Wi-Fi (`GET /api/maps/<name>.tar`).
 
 The Pi 3B+ is too slow to render tiles itself, so it only stores and serves them.
+
+## Water
+
+Kit (also in D.A.S.H `docs/mods/atlas-more.md`): an ESP32-C3 with either
+
+- an HX711 load-cell scale under a 5 gal (18.9 L) water jug or bucket: 1 L of
+  water is 1 kg, so it's accurate to a few hundred ml; or
+- XKC-Y25 non-contact level strips on the side of a fixed tank (steps, not
+  exact);
+
+plus a DS18B20 on the tank for freezing. It sends readings over ESP-NOW to the
+bridge (or MQTT on the truck Wi-Fi).
+
+truckd (`internal/water`):
+
+- litres from the scale (minus the empty container) or the strips;
+- **Empty now** (tare) and each tank's name and capacity are set on the
+  dashboard or with `POST /api/water/tare {"tank":0}` and
+  `PUT /api/water/tanks [{"name":"Camp","cap_l":18.9,"kind":"scale"}]`;
+- days left from the last day's use (refills don't count), once it has 6 hours
+  of readings;
+- `water` frame every minute and on change:
+  `{"t":"water","n":["Camp","Grey"],"l":[13.6,4],"cap":[18.9,20],"c":[3.1,null],"dl":[2.4,null],"w":0}`;
+  `w` 3 at 1 °C or less (freezing), 2 at 20 % or less. Up to 4 tanks.
+
+## Camp panel
+
+A guest page at `http://atlas.local/camp` on the truck Wi-Fi: no login, no truck
+controls.
+
+- Shows: camp name and notes, sunrise and sunset, weather (outside temperature,
+  pressure trend), water, and what's playing.
+- Guests can play, pause and skip music if the owner allows it (on by default
+  at camp, off while driving).
+- Later: the same page on an ESP32-S3 screen at the tailgate.
+
+## Music
+
+- `mpd` plays the music folder on the SSD (Truck Share `/music`, which syncs
+  from Unraid at home) to a Bluetooth speaker through a USB Bluetooth dongle on
+  the X852's hub (the Pi's own Bluetooth is turned off for the UART).
+- Optional `librespot` makes Atlas a Spotify Connect speaker (needs Premium and
+  internet; over a metered link it's off unless you allow it, about 50 to 100 MB
+  an hour).
+- `GET /api/music` (now playing, volume, speaker) and `POST /api/music`
+  `{"cmd":"play|pause|next|prev|vol","v":60}`. DASH, S.C.R.E.E.N, the phone and
+  the camp page use these. Owner only, except the camp page's play, pause and
+  skip when guests are allowed.
+- Pair the speaker once from the dashboard. Atlas reconnects to it when it's on.
+
+## Units
+
+Frames and the API use metric (litres, °C, km, metres) so every display does
+its own maths. Settings have `units: imperial`; then truckd also adds ready-made
+display text where it writes words (alerts, camera detections like "rock 30 cm
+from the front tyre" become "rock 12 in from the front tyre", the camp page and
+the dashboard).
+
+## Battery maths tool
+
+"How much will 2 h at 105 W take from the Jackery?" is answered by truckd, not
+guessed by a model: `GET /api/energy?w=105&h=2&wh=1002&ac=0&pct=100` →
+`{"wh":210,"percent":21,"left_pct":79,"hours_full":9.5,"note":"12 V or USB output"}`
+(`internal/power.Energy`). With `ac=1` it adds the inverter loss (85 %
+efficient: 24.7 %). Any assistant (FAITH, S.C.R.E.E.N voice) should call this as
+a tool.
