@@ -56,7 +56,8 @@ GPIO 5 V pins. Don't use it that way: the X852 would need its own switched feed.
 A Quectel EC25-AF (the US variant) in an mPCIe-to-USB HAT gives Atlas its own
 data link and lets the truck Wi-Fi share it.
 
-- truckd picks links in order: home Wi-Fi, LTE, phone, Meshtastic. LTE use is
+- truckd picks links in order: home Wi-Fi, wired, other Wi-Fi, Starlink, LTE,
+  phone, Meshtastic ([uplinks.md](uplinks.md)). LTE use is
   counted against a monthly cap, and only small data goes over it: see
   [lte-data.md](lte-data.md).
 - Hotspot: while the Pi is on, the owner can turn on internet for the truck
