@@ -83,33 +83,37 @@ func HoursLeft(r Reading) float64 {
 }
 
 type powerFrame struct {
-	M    string  `json:"m"`
-	T    string  `json:"t"`
-	Src  string  `json:"src"`
-	Run  int     `json:"run"`
-	TV   float64 `json:"tv"`
-	HV   float64 `json:"hv"`
-	HSoC *int    `json:"hsoc,omitempty"`
-	HIn  int     `json:"hin"`
-	HOut int     `json:"hout"`
-	HH   *int    `json:"hh,omitempty"`
-	HN   string  `json:"hn,omitempty"`
-	RV   float64 `json:"rv"`
-	RSoC int     `json:"rsoc"`
-	W    int     `json:"w"`
+	M    string   `json:"m"`
+	T    string   `json:"t"`
+	Src  string   `json:"src"`
+	Run  int      `json:"run"`
+	TV   float64  `json:"tv"`
+	HV   *float64 `json:"hv,omitempty"` // left out when nothing is plugged in
+	HSoC *int     `json:"hsoc,omitempty"`
+	HIn  int      `json:"hin"`
+	HOut int      `json:"hout"`
+	HH   *int     `json:"hh,omitempty"`
+	HN   string   `json:"hn,omitempty"`
+	RV   float64  `json:"rv"`
+	RSoC int      `json:"rsoc"`
+	W    int      `json:"w"`
 }
 
 // Frame builds the DASH "power" frame.
 func (l Limits) Frame(r Reading) (string, error) {
 	f := powerFrame{
 		M: "atlas", T: "power", Src: l.Source(r),
-		TV: round1(r.TruckV), HV: round1(r.HouseV),
+		TV:  round1(r.TruckV),
 		HIn: int(math.Round(r.HouseIn)), HOut: int(math.Round(r.HouseOut)),
 		HN: r.HouseName, RV: round1(r.ReserveV),
 		RSoC: int(math.Round(r.ReserveSoC)), W: l.Warn(r),
 	}
 	if r.Running {
 		f.Run = 1
+	}
+	if r.HouseV > 1 {
+		v := round1(r.HouseV)
+		f.HV = &v
 	}
 	if r.HouseSoC >= 0 && r.HouseV > 0 {
 		v := int(math.Round(r.HouseSoC))

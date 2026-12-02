@@ -84,7 +84,7 @@ func TestLights_Frame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"m":"atlas","t":"lights","n":["Bar","Ditch","Rock","Amber"],"on":[1,0,1,0],"lvl":[100,0,40,0]}`
+	want := `{"m":"atlas","t":"lights","n":["Bar","Ditch","Rock","Amber"],"on":[1,0,1,0],"lvl":[null,null,40,null]}`
 	if f != want {
 		t.Errorf("frame\n got %s\nwant %s", f, want)
 	}

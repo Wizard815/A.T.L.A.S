@@ -92,7 +92,7 @@ type lightsFrame struct {
 	T    string   `json:"t"`
 	N    []string `json:"n"`
 	On   []int    `json:"on"`
-	Lvl  []int    `json:"lvl"`
+	Lvl  []*int   `json:"lvl"` // null for on/off-only channels
 	Lock string   `json:"lock,omitempty"`
 }
 
@@ -106,7 +106,12 @@ func (s *State) Frame() (string, error) {
 			on = 1
 		}
 		f.On = append(f.On, on)
-		f.Lvl = append(f.Lvl, c.Level)
+		if c.Dimmable {
+			l := c.Level
+			f.Lvl = append(f.Lvl, &l)
+		} else {
+			f.Lvl = append(f.Lvl, nil)
+		}
 	}
 	return frame.Encode(f)
 }

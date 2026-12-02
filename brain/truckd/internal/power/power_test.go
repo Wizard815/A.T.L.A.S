@@ -68,6 +68,10 @@ func TestPower_Frame(t *testing.T) {
 			t.Errorf("frame %s missing %s", f, want)
 		}
 	}
+	g, _ := DefaultLimits.Frame(Reading{HouseSoC: -1, HouseName: "Jackery", ReserveSoC: 90})
+	if strings.Contains(g, `"hv"`) {
+		t.Errorf("unplugged house should leave out hv: %s", g)
+	}
 	if strings.Contains(f, `"hh"`) {
 		t.Errorf("charging should leave out hh: %s", f)
 	}
