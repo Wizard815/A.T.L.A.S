@@ -17,7 +17,7 @@ is no Witty Pi. Wiring, the 7-day budget and the battery choice:
 | Source | When | Role |
 | --- | --- | --- |
 | Truck (ACC) | ignition on | charges the reserve, runs everything |
-| Overland battery + solar | plugged into the box at camp | charges the reserve and keeps it full, so the system runs off it |
+| House (overland) battery or power station + solar | plugged into the box at camp | charges the reserve and keeps it full, so the system runs off it |
 | Reserve LiFePO4 (inside the box) | nothing else connected | the UPS: runs the Pi until it's turned off or 5 % is left |
 
 How it's wired:

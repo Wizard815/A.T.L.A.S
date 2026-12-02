@@ -5,6 +5,10 @@ The Go service on the Pi. See [docs/architecture.md](../../docs/architecture.md)
 | Package | What | Status |
 | --- | --- | --- |
 | `internal/attitude` | pitch, roll and slip ball from the IMU; warnings; `att` frame ([docs/tilt.md](../../docs/tilt.md)) | written, tested |
+| `internal/power` | which supply runs Atlas (truck, house, reserve), warnings, hours left, `power` frame | written, tested |
+| `internal/mesh` | last known place of each Meshtastic node, `node` frame | written, tested |
+| `internal/lights` | light channels, road-speed and parked-off rules, `lights` frame | written, tested |
+| `internal/frame` | dash-mod v1 encoding (240-byte limit) | written |
 
 ```sh
 cd brain/truckd && go test ./...

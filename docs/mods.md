@@ -12,6 +12,10 @@ main box stays the same when you add one.
 | Camp cam | IR night camera on a magnet, pan and tilt, alerts to DASH | idea |
 | S.C.R.E.E.N | in-dash touchscreen, brother to DASH, voice later | idea |
 | Offline maps | your state's maps and trails on the SSD | planned |
+| Trail cams | front, under-body and rock cameras on DASH while crawling | planned |
+| Lights | light bar, ditch, rock and amber lights from DASH, with road-speed lock | planned |
+| House power | a big external battery or power station with solar runs Atlas at camp | planned |
+| Mesh map | where each Meshtastic friend was last heard, on the offline map and DASH | planned |
 
 OBD2 (WiCAN) and GPS (LTE modem) already cover trip and engine data.
 
@@ -98,3 +102,119 @@ The 64 GB SSD has room for your whole state.
 - truckd serves them from the SSD over Truck Share; OsmAnd or Organic Maps on
   the phone can use them too.
 - Updates download at home only (never over LTE).
+
+## Trail cams (rock, under-body, front)
+
+For seeing rocks and the trail around the tyres at crawling speed.
+
+| Part | For | About |
+| --- | --- | --- |
+| Up to 4 waterproof USB cameras (UVC, IP67, 720p, with LEDs; "USB endoscope" style, 8 mm head) | front bumper, under the diff, each rocker | $15 to $25 each |
+| A used Pi 3B or Pi 4 as the **camera hub**, in its own small box | takes all 4 on USB, makes snapshots and streams | $25 to $40 used |
+| 2 to 5 m USB extension per camera, sealed at the joints | reach | $5 each |
+
+- The hub runs `ustreamer` per camera. It joins the truck Wi-Fi and its 5 V is
+  switched: it's off until you open the Cams page on DASH or the phone.
+- truckd serves `GET /api/cam/<id>.jpg?w=320` (owner token): a baseline JPEG of
+  at most 320 × 240 and under 40 KB, for DASH a few times a second. The phone
+  gets the full MJPEG stream from the hub through truckd.
+- truckd sends the `cams` frame (`{"t":"cams","c":[["front","Front"],["under","Under"]]}`)
+  when cameras come and go.
+- Mud is the enemy: mount the cameras behind skid plates and angle them
+  down so water runs off. A washer-fluid squirt line on the front one helps.
+- Why not on the main Pi: its 4 USB ports are full, and video would load it
+  while it's also syncing and serving Truck Share.
+
+## Lights
+
+A light controller module: an ESP32 (one of the classic 30-pin boards) in a
+sealed box near the battery, with fused outputs.
+
+| Part | For |
+| --- | --- |
+| Classic ESP32 + screw-terminal shield | the module |
+| 4 automotive relays (40 A) on a relay board, for the light bar and ditch lights | on/off |
+| 4 logic-level MOSFETs (for example IRLZ44N) with PWM, for rock and amber lights | dimmable |
+| Fuse block, one fuse per light | each run |
+| The existing dash switches as inputs | lights still work if Atlas is off |
+
+- DASH and the phone send `POST /api/lights {"ch":0,"on":1,"lvl":100}` with
+  the owner token; truckd passes it to the module over ESP-NOW through the
+  bridge and answers with the new `lights` frame.
+- Rules in truckd (`internal/lights`): the light bar turns off and stays off
+  above 25 mph (off-road lights aren't road-legal in most states); everything
+  turns off 30 minutes after the ignition goes off so it can't flatten a
+  battery. Both are settings.
+- A physical switch on each relay's input still works with the ESP dead.
+- Up to 8 channels per module.
+
+## House power (external battery or power station)
+
+Wizard's three supplies, in the order Atlas uses them:
+
+| Supply | When | Role |
+| --- | --- | --- |
+| Truck battery | only with the engine running | runs Atlas and charges the reserve |
+| **House**: a 12 V battery (with solar), or a power station like a Jackery or EcoFlow | plugged into the Anderson socket at camp | runs Atlas and keeps the reserve full; the main supply when parked |
+| Reserve (LTO in the box) | when the other two are gone | only the final sync and a clean shutdown |
+
+How it's wired (no software decides it, so it works with the Pi off):
+
+- The truck feed goes through a relay switched by ignition, so a parked truck
+  never feeds Atlas from the starter battery.
+- Both feeds meet at the ideal-diode board, which takes whichever is higher.
+  With the engine running the alternator (about 14 V) beats the house battery
+  (about 13 V), so the truck takes over by itself.
+- The charger stops drawing from the house below 12.2 V, so the house battery
+  is never run flat; then the reserve takes over.
+- A power station: use its 12 V car-socket or Anderson output (not the inverter,
+  which wastes 10 to 20 %). Turn off its auto-sleep on the 12 V port.
+
+What Atlas knows about the house supply:
+
+- Always: volts and watts from the INA226 on the house input.
+- A 12 V battery with solar: an optional **battery monitor module**: an
+  ESP32-C3 with a 50 A shunt and INA226 at the battery, counting amp-hours for a
+  real percentage, plus the solar controller's watts read over Bluetooth
+  (Victron or Renogy) by the same ESP.
+- A power station: its own app has the percentage. EcoFlow and newer Jackery
+  units talk Bluetooth, which the bridge or monitor module can read later;
+  until then Atlas shows volts and watts only.
+- truckd (`internal/power`) sends the `power` frame every 10 s:
+  `{"t":"power","src":"house","run":0,"tv":0,"hv":12.9,"hsoc":82,"hin":45,"hout":18,"hn":"Jackery","rv":13.2,"rsoc":96,"w":0}`
+  with hours left (`hh`) when it's running down. Amber at 20 % house or 30 %
+  reserve; red at 5 % reserve (save and shut down).
+
+## Mesh map (Meshtastic friends)
+
+Atlas's RAK4631 hears every Meshtastic node in range, and nodes with GPS send
+their position.
+
+- truckd reads the radio over its USB serial API and keeps, for each node: name,
+  last position and when it was taken, when it was last heard, signal, battery
+  and hops (`internal/mesh`). It survives reboots on the SSD.
+- Each new position goes to DASH as a `node` frame
+  (`{"t":"node","id":"!a1b2c3d4","n":"Dad","lat":43.1,"lon":-85.6,"at":...,"snr":6.5,"bat":80,"hops":1}`),
+  and all of them on request.
+- The dashboard and the phone show them on the offline map: a dot per friend,
+  "Dad, 12 min ago, 3.4 km NE". Positions older than 2 hours fade.
+- Nodes without GPS show in a list with "last heard", not on the map.
+- Meshtastic positions are only as good as the sender's settings (precision
+  can be set to blur a position on purpose).
+
+## Map tiles for DASH
+
+DASH draws its map from tiles on its SD card (`/maps/<z>/<x>/<y>.jpg`, 256 px,
+baseline JPEG). Bulk downloading tiles from openstreetmap.org isn't allowed, so
+Atlas makes its own from the OpenStreetMap data it already keeps:
+
+1. At home, a tile renderer on Unraid (for example `tileserver-gl` with the
+   state's OpenMapTiles file, made by `tilemaker` from the Geofabrik extract)
+   renders raster tiles for an area: a trip's box, or the home state at zoom 6
+   to 12 plus trails at 13 to 15 around saved places.
+2. A script converts them to baseline JPEG (quality about 70, about 10 to 20 KB
+   each) and packs them as `maps-<name>.tar`.
+3. Atlas keeps the packs on the SSD; DASH copies one to its SD over the truck
+   Wi-Fi (`GET /api/maps/<name>.tar`).
+
+The Pi 3B+ is too slow to render tiles itself, so it only stores and serves them.
