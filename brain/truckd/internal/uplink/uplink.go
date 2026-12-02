@@ -43,6 +43,11 @@ type Uplink struct {
 	Metered  bool // counts against a cap (LTE, phone, Starlink on a data plan)
 	Priority int  // lower is better; defaults come from DefaultPriority
 
+	// Each metered link has its own monthly budget: the LTE line, a phone
+	// plan, a travel router's SIM, a Starlink data plan. 0 = no cap.
+	CapGB  float64
+	UsedGB float64 // this billing month, counted by truckd on the interface
+
 	Up        bool      // interface has an address
 	OKSince   time.Time // first good probe in the current good run, zero if failing
 	Failures  int       // failed probes in a row
@@ -148,7 +153,15 @@ func (p Policy) Allowed(u Uplink, c Class) bool {
 	if !u.Metered {
 		return true
 	}
+	if u.Capped() {
+		return c == Alerts
+	}
 	return p.MeteredOver[c]
+}
+
+// Capped means a metered link has used its whole monthly cap: only alerts.
+func (u Uplink) Capped() bool {
+	return u.Metered && u.CapGB > 0 && u.UsedGB >= u.CapGB
 }
 
 // Route returns the link to use for a class: the picked default route if the

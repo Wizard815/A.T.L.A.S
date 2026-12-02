@@ -94,6 +94,24 @@ These match `bridge_config.example.h` in D.A.S.H. "Please shut down" (ignition
 off, low battery) is a UART frame, so it needs no pin. Pins 8 (LED) and 9 (BOOT)
 are left alone.
 
+## Limited mode (Pi off)
+
+When the Pi is off (parked, or you took Atlas-PAC and left the truck), the
+bridge ESP keeps going on about 0.1 W:
+
+| Who | Does |
+| --- | --- |
+| Bridge ESP | keeps the clock; watches ignition and volts; remote start, lock and unlock, and the start schedule; scans for home; wakes the Pi on an alarm, a low battery or a schedule; links DASH by ESP-NOW; logs events to its own microSD card |
+| DASH | shows its own readings; fob buttons through the bridge; asks the phone's brain over Bluetooth (Brain mod) |
+| Meshtastic | the RAK4631 sends the truck's heartbeat and alarms if it's powered in limited mode (about 0.1 W) |
+
+- **The drives stay off.** The X852 is fed from the switched 5 V, and the ESP
+  can't read SATA or a Linux filesystem anyway; keeping it on would cost 1 to
+  2 W. The bridge's microSD card (SPI, a few MB a day at most) holds the log,
+  and truckd moves it to the drives when the Pi wakes.
+- Turn it on from the dashboard (Logs and tools) or the DASH app before you
+  leave; the Pi shuts down cleanly and the bridge takes over.
+
 ## Power: lowest draw
 
 The ESP is the power switch, so nothing else sits idle:

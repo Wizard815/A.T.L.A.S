@@ -104,3 +104,22 @@ func TestUplink_ProbeAndMetric(t *testing.T) {
 		t.Errorf("metrics = %d, %d", Metric(u, "wlan1"), Metric(u, "eth0"))
 	}
 }
+
+func TestUplink_EachLinkHasItsOwnCap(t *testing.T) {
+	p := DefaultPolicy
+	lte := Uplink{Name: "wwan0", Kind: LTE, Metered: true, CapGB: 10, UsedGB: 10, Up: true, OKSince: t0.Add(-time.Minute)}
+	phone := Uplink{Name: "usb0", Kind: Phone, Metered: true, CapGB: 50, UsedGB: 3, Up: true, OKSince: t0.Add(-time.Minute)}
+	if p.Allowed(lte, Light) || !p.Allowed(lte, Alerts) {
+		t.Fatal("a capped LTE line should carry alerts only")
+	}
+	if !p.Allowed(phone, Light) {
+		t.Fatal("the phone has its own budget left")
+	}
+	if got := p.Route([]Uplink{lte, phone}, "wwan0", Light); got != "usb0" {
+		t.Fatalf("light data should move to the phone, got %q", got)
+	}
+	free := Uplink{Kind: Starlink, Metered: true, UsedGB: 400}
+	if free.Capped() {
+		t.Fatal("no cap set means never capped")
+	}
+}

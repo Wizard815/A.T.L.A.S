@@ -22,11 +22,12 @@ Design plan: https://claude.ai/artifact/9NbqhnBu763WGw4LTWEkMh
 | Fob | a spare fob wired to the bridge ESP32: scheduled and manual start, lock, unlock (`modules/fob`) | firmware written, untested |
 | Truck Share | copyparty on the Pi: guests browse, play and upload, can't delete; owner tools in the DASH app's Atlas mod | planned |
 | Overland modules | ESP32 modules (power, water, fridge, level, loads, camp watch) | later |
+| Atlas Lite, Atlas-PAC | a one-Pi Atlas, and a Pi Zero 2 W you carry with the 4G modem and a Meshtastic admin node ([docs/editions.md](docs/editions.md)) | planned |
 
 ## Layout
 
 ```
-docs/        start-here, system-map, uplinks, dashboard, architecture, power, sync, protocol, api, share, remote-start, tilt, home-assistant, mods, security, antennas, lte-data, parts
+docs/        start-here, editions, system-map, uplinks, dashboard, architecture, power, sync, protocol, api, share, remote-start, tilt, home-assistant, mods, security, antennas, lte-data, parts
 protocol/    message envelope schema (C header and Go types generated from it)
 brain/
   truckd/    Go service

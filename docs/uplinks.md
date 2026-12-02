@@ -14,14 +14,47 @@ when it fails, and decides what may go over it.
 | Starlink | its Wi-Fi on `wlan1`, or its Ethernet on `eth0` | yes, unless you mark the plan unlimited | detected by its dish answering at `192.168.100.1`; truckd reads its outage and obstruction stats |
 | LTE | the EC25-AF in a USB adapter, or in an mPCIe HAT; any USB modem that shows up as `wwan0` or `usb0` | yes | its own budget ([lte-data.md](lte-data.md)) |
 | Phone | USB tether (`usb0`) or Bluetooth tether (`bnep0`) | yes | plug in or pair once |
+| Travel router (GL.iNet and the like) | its Wi-Fi on `wlan1`, or its LAN port on `eth0` | yes if it has a SIM, no if it repeats campground Wi-Fi | mark it in the app; the router does its own login pages |
+| USB-C 4G router or stick | `usb0` (RNDIS/ECM) or `eth1` (HiLink) | yes | the same as a phone over USB |
 | Meshtastic | the RAK4631 | n/a | alerts and heartbeats only, never a route |
 
 A HAT, a USB modem and a phone all look the same to truckd: a network
 interface. So any of them can be added or swapped without changing anything
 else.
 
-The built-in Wi-Fi (`wlan0`) is always the truck's own network (Truck-Share,
-DASH, modules), so it never joins other networks.
+One radio is always the truck's own network (Truck-Share, DASH, modules) and
+never joins other networks: the built-in Wi-Fi (`wlan0`), or a USB adapter with
+a real antenna when you want more range (see "Wi-Fi radios" below).
+
+## Each metered link has its own cap
+
+Plans differ, so every metered link gets its own monthly budget on the
+dashboard: the LTE line (10 GB on Wizard's), a phone plan, a travel router's
+SIM, a Starlink data plan. truckd counts bytes per interface. When one link's
+cap is used up it carries alerts only, and light data moves to the next link
+that still has budget (`Uplink.CapGB`, `UsedGB`, `Capped()`). The LTE line's
+steps at 70, 80 and 95 % are in [lte-data.md](lte-data.md).
+
+## Wi-Fi radios
+
+- **Hosting and joining at once:** the Pi's built-in chip can technically do
+  both, but only on one channel and not reliably, so Atlas uses two radios.
+- **The built-in radio** (2.4 and 5 GHz) has a tiny antenna on the board and no
+  socket for an external one. It's fine in the cab, weak from inside a metal
+  box, and poor for guests at camp.
+- **Better:** a USB adapter with a screw-on antenna, for example the ALFA
+  AWUS036ACM (MT7612U, in-kernel driver, can host a hotspot). Use one to host the
+  truck network with an antenna on the back window or the camp mast, and one to
+  join outside networks. The built-in radio is then the backup and setup network
+  (`Atlas-Setup`, only when the adapter is missing).
+- The Pi has four USB ports and they're taken (SSD, Wi-Fi, LTE, Meshtastic);
+  the second adapter goes on the X852's own hub ports. No HAT or pins needed.
+- **Firewall:** nftables. Guests reach only Truck Share; the truck network
+  reaches truckd and Mosquitto; nothing from outside reaches the Pi except
+  WireGuard.
+- **The modem:** the EC25 is LTE Cat 4 (up to 150 Mbit/s down, 50 up). With the
+  2x2 roof antenna expect about 10 to 50 Mbit/s where a phone gets LTE; at the
+  very edge of coverage a phone does a little better.
 
 ## Which one it uses
 
