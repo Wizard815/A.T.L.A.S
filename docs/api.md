@@ -82,21 +82,27 @@ with read-only truck tools.
 | --- | --- | --- |
 | `POST /api/ask` `{"text": "...", "from": "dash", "conv": "c1"}` | owner | ask; waits up to 60 s. `200 {"text": "...", "brain": "home", "ok": true}` |
 | `GET /api/brain/next?wait=25&model=gemma-4-e4b` | owner (the phone) | long poll: `200 {"id": "q_...", "text": "...", "from": "screen", "history": [...]}`, or `204` after `wait` s (at most 30) |
-| `POST /api/brain/answer` `{"id": "q_...", "text": "...", "ok": true, "tools": ["engine_codes"]}` | owner (the phone) | the answer; `204`, or `404` for an unknown or late id |
+| `POST /api/ask/voice?from=screen&conv=c1` (body: a 16 kHz mono WAV, 2 MB at most) | owner | a spoken question; answered like `/api/ask`, plus `"heard": "what the phone made of it"` |
+| `GET /api/brain/audio/{id}` | owner (the phone) | the recording of a spoken question (`audio/wav`), until it's answered |
+| `POST /api/brain/answer` `{"id": "q_...", "text": "...", "ok": true, "tools": ["engine_codes"], "heard": "..."}` | owner (the phone) | the answer; `204`, or `404` for an unknown or late id |
 
 `from` is `dash`, `screen`, `voice` or `phone`; it tells the brain how to answer
 (two short sentences on a screen, spoken words for voice). `conv` is optional:
 truckd keeps the last 6 messages of each `from` + `conv` for 30 minutes and
 sends them as `history` (`[{"role": "user"|"assistant", "content": "..."}]`).
+A spoken question comes to the phone with `"text": ""` and `"audio": true`;
+the phone fetches the recording and transcribes it with Whisper on the phone.
 
 Which brain answers:
 
-1. **Home**, when `brain.home_url` is set and answers within 5 s: an
+1. **The phone**, when a phone polled `/api/brain/next` in the last 60 s.
+   truckd queues the question for it and waits for the answer. The DASH app
+   picks the brain itself: home (Argos), its own model, then the cloud
+   (OpenRouter) over 4G if the owner allowed it.
+2. **Home**, when `brain.home_url` is set and answers within 5 s: an
    OpenAI-compatible chat endpoint (FAITH's `/v1/chat/completions` with a
    `faith token` for the truck, or Argos). With `brain.home_over_lte: false`,
    home is used only on home Wi-Fi, never over LTE. A question is a few KB.
-2. **The phone**, when a phone polled `/api/brain/next` in the last 60 s.
-   truckd queues the question for it and waits for the answer.
 3. **Nobody**: `503 {"error": "No brain right now: home can't be reached and no phone is answering. Turn on Offline truck brain in the DASH app."}`.
 
 A phone answer with `ok: false` (its model is still loading, say) is passed on
