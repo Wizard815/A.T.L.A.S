@@ -89,9 +89,12 @@ Expedition Need".
 - **Voice:** the ESP32-S3 can be a voice satellite (mic + speaker, wake word on
   the chip). Speech goes over LTE or home Wi-Fi to the Omi and Argos setup at home,
   which has the real models.
-- **Offline voice** needs more than a Pi 3B. A used Pi 4 (4 GB, about $35 to $45)
-  can run whisper tiny, Piper text to speech and a small model (about 1 to 1.5 B,
-  a few words a second). It's a later add-on; the Pi 3B can't do it.
+- **Offline brain:** with no internet, the owner's phone answers instead
+  (Gemma 4 E2B/E4B in Termux, started by the DASH app; truckd routes the
+  question, [api.md](api.md#offline-brain)). The Pi 3B runs no model.
+- A used Pi 4 (4 GB, about $35 to $45) could run whisper tiny, Piper text to
+  speech and a small model (about 1 to 1.5 B, a few words a second) without the
+  phone. It's a later add-on; the Pi 3B can't do it.
 
 ## Offline maps
 

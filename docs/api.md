@@ -70,6 +70,41 @@ truckd keeps only the Share controls:
 - Answers `202 {"id": "c_..."}`; the result is published on `dash/v1/atlas/cmd`:
   `{"m":"atlas","t":"cmd","id":"c_...","c":"start","ok":1,"err":""}`.
 
+## Offline brain
+
+Questions from DASH, S.C.R.E.E.N and voice, answered at home when home can be
+reached and by the owner's phone when it can't (no LTE, or LTE kept for data).
+The Pi 3B runs no model. The phone side is the DASH app
+(D.A.S.H `docs/app/offline-brain.md`): Gemma 4 E2B/E4B in Termux, a lean agent
+with read-only truck tools.
+
+| Route | Who | Does |
+| --- | --- | --- |
+| `POST /api/ask` `{"text": "...", "from": "dash", "conv": "c1"}` | owner | ask; waits up to 60 s. `200 {"text": "...", "brain": "home", "ok": true}` |
+| `GET /api/brain/next?wait=25&model=gemma-4-e4b` | owner (the phone) | long poll: `200 {"id": "q_...", "text": "...", "from": "screen", "history": [...]}`, or `204` after `wait` s (at most 30) |
+| `POST /api/brain/answer` `{"id": "q_...", "text": "...", "ok": true, "tools": ["engine_codes"]}` | owner (the phone) | the answer; `204`, or `404` for an unknown or late id |
+
+`from` is `dash`, `screen`, `voice` or `phone`; it tells the brain how to answer
+(two short sentences on a screen, spoken words for voice). `conv` is optional:
+truckd keeps the last 6 messages of each `from` + `conv` for 30 minutes and
+sends them as `history` (`[{"role": "user"|"assistant", "content": "..."}]`).
+
+Which brain answers:
+
+1. **Home**, when `brain.home_url` is set and answers within 5 s: an
+   OpenAI-compatible chat endpoint (FAITH's `/v1/chat/completions` with a
+   `faith token` for the truck, or Argos). With `brain.home_over_lte: false`,
+   home is used only on home Wi-Fi, never over LTE. A question is a few KB.
+2. **The phone**, when a phone polled `/api/brain/next` in the last 60 s.
+   truckd queues the question for it and waits for the answer.
+3. **Nobody**: `503 {"error": "No brain right now: home can't be reached and no phone is answering. Turn on Offline truck brain in the DASH app."}`.
+
+A phone answer with `ok: false` (its model is still loading, say) is passed on
+as `200 {"ok": false, "text": "<its words>"}`. The phone's brain only looks:
+its tools read reports and fob status; lock, unlock and start stay owner
+buttons. `GET /api/status` adds `"brain": {"phone": "pixel-8", "model":
+"gemma-4-e4b", "seen_s": 3}` while a phone is polling.
+
 ## Fob schedule
 
 | Route | Does |
