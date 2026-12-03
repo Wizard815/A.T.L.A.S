@@ -64,7 +64,13 @@ alert can turn it on by itself (setting `emergency.on_theft`).
   it to about a week.
 - At 3 % it sends a last fix with "battery empty" and shuts down for good.
 - Any charging (engine running, house power, solar) ends emergency mode.
-- DASH and the dashboard show "EMERGENCY" with the hours left.
+- DASH and the dashboard show "EMERGENCY" with the hours left: the `power`
+  frame carries `"em":1,"eh":<hours>`.
+- truckd tells the bridge with `{"m":"atlas","t":"emerg","on":1,"floor":3,"every_min":30,"awake_min":2}`
+  (the bridge clamps floor 1 to 14, every 5 to 240 min, awake 1 to 15 min) and
+  sends `"chg":1` in its `pwr` frames while charging, which ends it on the
+  bridge too. Without the Pi: a signed Bluetooth `emergency` command, or a 10 s
+  hold on the box button if it's wired to the bridge (`BRIDGE_BUTTON_PIN`).
 
 truckd: `internal/power` (`Decide`, `Emergency`). The bridge stops sending its
 own `lowbatt` off request while emergency mode is on.

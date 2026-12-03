@@ -101,6 +101,8 @@ type powerFrame struct {
 	RV   float64  `json:"rv"`
 	RSoC int      `json:"rsoc"`
 	W    int      `json:"w"`
+	Em   int      `json:"em,omitempty"`
+	EH   *int     `json:"eh,omitempty"`
 }
 
 // Frame builds the DASH "power" frame.
