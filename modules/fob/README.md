@@ -16,6 +16,65 @@ Firmware: D.A.S.H `bridge/` (`BRIDGE_HAS_FOB`, `BRIDGE_HAS_ACC`,
 | DS3231 clock module (I2C, with coin cell) | keeps time with the power off | $3 |
 | 3.3 V supply for the fob (the ESP board's 3V3 pin) through a diode | replaces the fob's coin cell | |
 
+## Wizard's fob (checked from photos, 2026-12-03)
+
+- Factory GM 4-button remote: panic, lock, unlock and the curved-arrow remote
+  start. So the truck has **factory remote start**, and the GM sequence (lock,
+  then hold start about 4 s) works as written.
+- Board A2C34526500 (Continental), PIC16F689 controller, KX442 transmitter:
+  the fob used on 2015 to 2019 Colorado, Canyon, Silverado and Sierra.
+- It's a separate remote, not a proximity key: the truck still needs the
+  metal key to drive, so a fob living in the box can't let anyone drive off.
+  Remote start runs the engine; it shuts off when someone presses the brake
+  without the key in.
+- Use a **spare** fob programmed to the truck, not your daily one. A used one
+  needs programming (a dealer or locksmith; some need a scan tool).
+
+### Soldering to this board
+
+- Each button is a 4-pad tact switch. The two pads on one side are joined, so
+  you only need one pad from each side. Meter it: beep across the two sides with
+  the button pressed, open without.
+- The board is seen from the back, so lock and unlock are mirrored compared
+  with the case. Find each one with the meter or by pressing it next to the truck.
+- Solder thin wire (30 AWG) to the pads, glue the wires down, and keep the
+  board's antenna trace along the edge clear of wire and metal.
+- The two gold diamond pads are the coin-cell contacts. Feed them about 3.0 V
+  from Lil_Guy's 3V3 through a diode (check + and − with the cell in first),
+  or keep a CR2032 and change it yearly.
+
+### Keep it out of the metal box
+
+The aluminium box blocks radio. Mount the fob board in a small plastic box
+outside the main box (under the seat is fine) and run the 6 wires (4 buttons,
+power, ground) to the carrier. Range from under the seat to the truck's own
+receiver is no problem.
+
+### Lil_Guy pins (Seeed XIAO ESP32C6)
+
+Proposed, to confirm against Seeed's pinout when the firmware is ported:
+
+| XIAO pin | GPIO | What |
+| --- | --- | --- |
+| D0 | 0 | ignition (ACC) sense, PC817; a low-power pin that can wake it |
+| D1 | 1 | "awake" from Big_Mama GPIO23 |
+| D2 | 2 | 5 V buck enable (Big_Mama's power) |
+| D3 | 21 | fob panic (optional: "find my truck" honk, owner only) |
+| D4, D5 | 22, 23 | I2C: DS3231 clock |
+| D6, D7 | 16, 17 | UART to Big_Mama |
+| D8 | 19 | fob lock |
+| D9 | 20 | fob unlock |
+| D10 | 18 | fob remote start |
+
+All 11 pins used. Without the panic wire, D3 stays free.
+
+### Safety, unchanged
+
+Lil_Guy refuses a start when the ignition is on or GPS shows the truck moving,
+within 10 minutes of the last start, more than 3 times a day, or at home unless
+the garage is open or the spot is marked outside. The truck's own remote start
+also refuses with the key in or a door open.
+
 ## Wiring
 
 | Part | C3 SuperMini pin | Classic ESP32 pin |
