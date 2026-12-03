@@ -28,8 +28,7 @@ The Pi 3B has four USB ports. The X852 takes one and gives back two through its 
 
 | Port or pins | What |
 | --- | --- |
-| USB 1 | Geekworm X852 dual mSATA board (one USB 3.0 link with a built-in hub, plus 2 extra USB ports). Slot 1: 64 GB mSATA, the NAS and boot disk. Slot 2: the second 64 GB for camera clips, or keep it as a spare. truckd deletes synced trip files oldest first when space drops below 20 % |
-| X852 USB ports | spare: a USB GPS or Wi-Fi adapter later |
+| USB 1 | Geekworm X850 V3.0 single mSATA board under the Pi: 64 GB mSATA, the NAS and boot disk. (The dual X852 was the earlier plan.) truckd deletes synced trip files oldest first when space drops below 20 % |
 | USB 2 | Wi-Fi adapter with antenna (finds home) |
 | USB 3 | LTE modem HAT (GNSS too, read by gpsd from its NMEA port) |
 | USB 4 | Meshtastic radio |
@@ -38,18 +37,15 @@ The Pi 3B has four USB ports. The X852 takes one and gives back two through its 
 
 Services on the Pi: `truckd` (Go), Mosquitto, gpsd, ModemManager + NetworkManager (LTE), copyparty (Truck Share), ffmpeg for video conversion.
 
-## Powering the X852
+## Powering the drive board
 
-The X852's 5 V DC jack (5.1 V, 4 A) can power the Pi through a 2-pin cable to the
-GPIO 5 V pins. Don't use it that way: the X852 would need its own switched feed.
+Wizard picked a single-mSATA Geekworm X850 V3.0 style board (2026-12-03)
+instead of the dual X852. It mounts under the Pi and runs from the Pi's USB.
+Its micro-USB input powers only the drive, never the Pi.
 
-- The switched 5 V buck (4 A or more) feeds the Pi's 5 V pins.
-- Power the X852 from the Pi's GPIO 5 V with its 2-pin cable (power flows
-  Pi to X852), so the SSDs turn off with the Pi.
-- Never power the Pi from micro USB as well. Geekworm says micro USB (2.5 A
-  max) may not give the SSDs enough current.
-- Check the stack fits: X852 under the Pi on standoffs, carrier HAT on the
-  header, LTE adapter beside it on a cable.
+- The switched 5 V buck feeds the Pi's GPIO 5 V pins ([power.md](power.md#final-wiring-with-the-agm-battery-2026-12-03)).
+- Leave the Pi's micro-USB empty. If the SSD ever needs more, feed the X850's
+  micro-USB from the same switched 5 V.
 
 ## LTE modem and truck hotspot
 
