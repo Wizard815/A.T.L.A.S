@@ -1,15 +1,17 @@
 [Unit]
 Description=Atlas bench: pretend truck page (port 80) and HDMI status screen
-After=network.target
+After=network.target systemd-user-sessions.service
 Wants=network.target
 
 [Service]
-User=pi
-SupplementaryGroups=dialout tty video
-AmbientCapabilities=CAP_NET_BIND_SERVICE
-ExecStartPre=+-/usr/bin/setfont -C /dev/tty1 /usr/share/consolefonts/Lat15-Terminus32x16.psf.gz
-ExecStartPre=+-/usr/bin/chvt 1
+# Root on purpose: this is a bench card with no login, and the page needs the
+# UART, tty1, the camera, vcgencmd and port 80 without any group set-up.
+ExecStartPre=-/usr/bin/setfont -C /dev/tty1 /usr/share/consolefonts/Lat15-Terminus32x16.psf.gz
+ExecStartPre=-/usr/bin/chvt 1
+ExecStartPre=-/bin/sh -c 'printf "\\033[H\\033[2J Atlas bench is starting...\\n" > /dev/tty1'
 ExecStart=/opt/atlas/atlas-bench -listen :80 -demo -console /dev/tty1 -bank-mah 5000
+# If it stops, show why on the HDMI screen.
+ExecStopPost=-/bin/sh -c 'printf "\\n Atlas bench stopped (restarting in 3 s). Last lines:\\n" > /dev/tty1; journalctl -u atlas-bench -n 8 --no-pager -o cat > /dev/tty1'
 Restart=always
 RestartSec=3
 

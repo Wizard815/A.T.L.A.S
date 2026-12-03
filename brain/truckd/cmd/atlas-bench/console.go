@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"strings"
 	"time"
@@ -11,17 +12,27 @@ import (
 // console draws a status screen on the Pi's HDMI (tty1) every 2 s: where to
 // open the page, how long it's been running, the demo, power and the bridge.
 func (b *bench) console(tty string, port string) {
-	f, err := os.OpenFile(tty, os.O_WRONLY, 0)
-	if err != nil {
-		b.mu.Lock()
-		b.note("note", "no HDMI status screen: "+err.Error())
-		b.mu.Unlock()
-		return
-	}
-	defer f.Close()
-	io.WriteString(f, "\x1b[?25l") // hide the cursor
+	var f *os.File
 	for {
-		io.WriteString(f, "\x1b[H\x1b[2J"+b.screen(port))
+		if f == nil {
+			var err error
+			f, err = os.OpenFile(tty, os.O_WRONLY, 0)
+			if err != nil {
+				log.Printf("bench: no HDMI status screen on %s: %v (trying again in 5 s)", tty, err)
+				b.mu.Lock()
+				b.note("note", "no HDMI status screen: "+err.Error())
+				b.mu.Unlock()
+				f = nil
+				time.Sleep(5 * time.Second)
+				continue
+			}
+			io.WriteString(f, "\x1b[?25l") // hide the cursor
+		}
+		if _, err := io.WriteString(f, "\x1b[H\x1b[2J"+b.screen(port)); err != nil {
+			log.Printf("bench: HDMI status screen: %v", err)
+			f.Close()
+			f = nil
+		}
 		time.Sleep(2 * time.Second)
 	}
 }
@@ -83,6 +94,17 @@ func (b *bench) screen(port string) string {
 	}
 	w(" The_Juice %.0f %% (%.0f Wh), Atlas draws %.1f W, %s", c.SOC, pw.JuiceWh, pw.LoadW, left)
 	w("")
+	b.mu.Lock()
+	webErr := b.webErr
+	b.mu.Unlock()
+	if webErr != "" {
+		w(" PAGE DOWN %s", trimTo(webErr, 66))
+	}
+	if b.serial != nil {
+		if p := b.serial.problem(); p != "" {
+			w(" UART      %s", trimTo(p, 66))
+		}
+	}
 	switch {
 	case flashing:
 		w(" Lil_Guy   flashing...")

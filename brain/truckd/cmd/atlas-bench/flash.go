@@ -15,27 +15,51 @@ import (
 // serialLink is the UART to the bridge. It can let go of the port while
 // esptool flashes the ESP over the same wires, then take it back.
 type serialLink struct {
-	dev string
-	mu  sync.Mutex
-	f   *os.File
+	dev     string
+	mu      sync.Mutex
+	f       *os.File
+	lastErr string // why the port isn't open, "" when it is
+	holding bool   // released on purpose (flashing): don't reopen
 }
 
 var errPaused = errors.New("the UART is busy flashing the ESP")
 
+// newSerialLink opens the port, and keeps trying every 5 s if it can't, so
+// the page and the HDMI screen still run (and say why) without the UART.
 func newSerialLink(dev string) (*serialLink, error) {
 	s := &serialLink{dev: dev}
-	return s, s.open()
+	err := s.open()
+	go func() {
+		for range time.Tick(5 * time.Second) {
+			s.mu.Lock()
+			retry := s.f == nil && !s.holding
+			s.mu.Unlock()
+			if retry {
+				s.open()
+			}
+		}
+	}()
+	return s, err
 }
 
 func (s *serialLink) open() error {
 	f, err := openSerial(s.dev)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.holding = false
 	if err != nil {
+		s.lastErr = err.Error()
 		return err
 	}
-	s.mu.Lock()
-	s.f = f
-	s.mu.Unlock()
+	s.f, s.lastErr, s.holding = f, "", false
 	return nil
+}
+
+// problem says why the UART isn't working, or "".
+func (s *serialLink) problem() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lastErr
 }
 
 func (s *serialLink) Read(p []byte) (int, error) {
@@ -55,6 +79,17 @@ func (s *serialLink) Read(p []byte) (int, error) {
 			if swapped || errors.Is(err, os.ErrClosed) {
 				continue // closed for a flash; wait for the port to come back
 			}
+			// A real error: drop the port; the retry loop opens it again.
+			s.mu.Lock()
+			if s.f == f {
+				s.f, s.lastErr = nil, "the UART stopped: "+err.Error()
+			}
+			s.mu.Unlock()
+			f.Close()
+			if n == 0 {
+				continue
+			}
+			err = nil
 		}
 		return n, err
 	}
@@ -74,7 +109,7 @@ func (s *serialLink) Write(p []byte) (int, error) {
 func (s *serialLink) release() {
 	s.mu.Lock()
 	f := s.f
-	s.f = nil
+	s.f, s.holding = nil, true
 	s.mu.Unlock()
 	if f != nil {
 		f.Close()

@@ -78,6 +78,8 @@ type bench struct {
 	flashing  bool
 	fl        *flasher
 	cam       *camera
+	serial    *serialLink
+	webErr    string
 }
 
 func newBench(w io.Writer, fake bool) *bench {

@@ -56,12 +56,13 @@ func main() {
 		var err error
 		sl, err = newSerialLink(*dev)
 		if err != nil {
-			log.Fatalf("bench: %v", err)
+			log.Printf("bench: %v (trying again every 5 s)", err)
 		}
 		link = sl
 	}
 
 	b := newBench(link, *fake)
+	b.serial = sl
 	if *bankMah > 0 {
 		b.host.bankWh = *bankMah / 1000 * 3.7 * 0.85 // cells at 3.7 V, about 85 % reaches the Pi
 	}
@@ -78,16 +79,24 @@ func main() {
 		b.startDemo()
 		b.mu.Unlock()
 	}
-	go b.readLoop(bufio.NewReader(link))
-	go b.run(*every)
 	if *tty != "" {
 		go b.console(*tty, portOf(*listen))
 	}
+	go b.readLoop(bufio.NewReader(link))
+	go b.run(*every)
 
 	page, _ := pageFS.ReadFile("page.html")
 	mux := b.routes(page)
 	log.Printf("bench: page on http://%s", *listen)
-	log.Fatal(http.ListenAndServe(*listen, mux))
+	for {
+		// Keep the HDMI screen up even if the port is taken: say so and retry.
+		err := http.ListenAndServe(*listen, mux)
+		b.mu.Lock()
+		b.webErr = err.Error()
+		b.mu.Unlock()
+		log.Printf("bench: page: %v (trying again in 5 s)", err)
+		time.Sleep(5 * time.Second)
+	}
 }
 
 // openSerial sets the UART to 115200 raw with stty (the Pi has it) and opens it.

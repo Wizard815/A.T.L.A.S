@@ -175,7 +175,7 @@ and HDMI, power on. There is no login and nothing to set up.
 - **Camera:** a Pi camera on the CAMERA slot (blue tab toward the Ethernet
   port; plug it in with the power off) shows on the page, a picture every
   couple of seconds while the page is open.
-- SSH is off and the `pi` user is locked. `ATLAS-BENCH.txt` on the card's
+- SSH is off and the `pi` user is locked. atlas-bench runs as root (bench card only). `ATLAS-BENCH.txt` on the card's
   boot partition says the same.
 
 Build it yourself: [bench-image/](bench-image/README.md).
