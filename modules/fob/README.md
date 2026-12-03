@@ -56,17 +56,20 @@ Proposed, to confirm against Seeed's pinout when the firmware is ported:
 
 | XIAO pin | GPIO | What |
 | --- | --- | --- |
-| D0 | 0 | ignition (ACC) sense, PC817; a low-power pin that can wake it |
-| D1 | 1 | "awake" from Big_Mama GPIO23 |
-| D2 | 2 | 5 V buck enable (Big_Mama's power) |
-| D3 | 21 | fob panic (optional: "find my truck" honk, owner only) |
+| D0 | 0 | ignition (ACC) sense, PC817 (low-power pin: wakes it) |
+| D1 | 1 | "awake" from Big_Mama GPIO23 (wakes it) |
+| D2 | 2 | box button: hold 10 s for emergency mode (wakes it) |
+| D3 | 21 | 5 V buck enable (Big_Mama's power) |
 | D4, D5 | 22, 23 | I2C: DS3231 clock |
 | D6, D7 | 16, 17 | UART to Big_Mama |
 | D8 | 19 | fob lock |
 | D9 | 20 | fob unlock |
 | D10 | 18 | fob remote start |
 
-All 11 pins used. Without the panic wire, D3 stays free.
+All 11 pins are used. In deep sleep the C6 only wakes on GPIO0 to 7, and
+only D0, D1 and D2 reach those, so they go to the three wake inputs. The panic
+button waits for now. The DS3231 stays, because the XIAO has no 32 kHz crystal
+and its own clock drifts minutes a day, which would throw the start schedule off.
 
 ### Safety, unchanged
 
