@@ -53,6 +53,37 @@ usable.
 - The bridge's always-on 3.3 V buck sits before the disconnect only if it
   draws under 1 mA; otherwise after it.
 
+### Final wiring with the AGM battery (2026-12-03)
+
+The X852's 5 V DC jack (rated 4 A) feeds the whole Pi stack: the jack powers
+the X852, and its 2-pin cable feeds the Pi's 5 V pins. Lil_Guy and Big_Mama
+each get their own feed from the battery, so the ESP keeps running when the
+Pi is off.
+
+```
+truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with ACC) ─┐
+                                                                                 AGM 18-20 Ah
+                                                                                  │
+                                    10 A fuse ─ low-voltage disconnect (11.8 V) ─┤
+                                                                                  ├─ always-on 5 V buck (Pololu D36V6F5) ─ Lil_Guy 5V pin
+                                                                                  └─ 5 V 5 A buck with EN (Pololu D24V50F5) ─ X852 DC jack ─ 2-pin cable ─ Pi 5 V
+                                                     EN = Lil_Guy pin (power) OR ignition, through two diodes
+```
+
+- **How Lil_Guy turns Big_Mama on and off:** it doesn't carry the Pi's power.
+  It drives the 5 V buck's EN pin (a 3.3 V logic signal). EN high: the buck
+  runs and the Pi boots. EN low: the buck stops. It only drops EN after the Pi
+  has shut down (the awake pin low for 10 s).
+- **A buck with no EN pin:** switch its 12 V input with a P-MOSFET load switch
+  driven by Lil_Guy. Avoid a relay: its coil draws about 70 mA the whole time
+  the Pi is on.
+- **The Pi can't be its own switch:** once it's off it can't turn itself back
+  on. Only the always-on ESP can. The Pi asks to be turned off (the UART `off`
+  frame flow above).
+- **Never power the Pi from micro-USB as well** as the DC jack.
+- Draws: Lil_Guy about 5 mA (about 0.6 Wh a day, with Bluetooth listening);
+  Big_Mama, SSD and LTE 3 to 7 W while on.
+
 ## Three sources, one reserve
 
 | Source | When | Role |
