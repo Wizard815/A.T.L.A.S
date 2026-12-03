@@ -156,6 +156,43 @@ mod on channel 6 shows it. Over MQTT instead:
 `atlas-sim.sh mqtt atlas.local` (add `-u atlas -P <MQTT_PW>` to the
 `mosquitto_pub` line in the script).
 
+## Bench page: a pretend truck
+
+`atlas-bench` runs on the Pi and pretends to be the truck. Its page sets the
+key, speed, The_Juice and codes, and it sends the same frames truckd would to
+the bridge over the UART. It shows every line both ways and what the bridge
+did about it: pong, fob presses, and "please shut down". It never shuts the Pi
+down, so a bench on a power bank is fine. The ESP needs no USB: just the 5
+wires above (5 V, GND, TX, RX, awake).
+
+1. Get the program. Build it on any computer with Go 1.24 or later:
+
+   ```sh
+   cd brain/truckd
+   GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o atlas-bench ./cmd/atlas-bench   # 64-bit Pi OS
+   GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -o atlas-bench ./cmd/atlas-bench   # 32-bit Pi OS
+   scp atlas-bench <you>@atlas.local:
+   ```
+
+2. On the Pi: `./atlas-bench`. Without the ESP wired yet, try `./atlas-bench -fake`
+   (a pretend bridge answers).
+3. On your phone or computer, on the same Wi-Fi: `http://atlas.local:8090`.
+
+Tests to try:
+
+| Do | You should see |
+| --- | --- |
+| Ping | `← pong` with the C3's MAC; Link turns green |
+| Drive | gauges move; `→ hi`, `obd`, `gps`, `pwr` frames every 2 s |
+| Key off, wait 60 s | `← off` with `acc` (key off for a minute) |
+| Drain the battery | The_Juice drops 2 % a minute; under 15 % the bridge sends `off` `lowbatt` |
+| Emergency mode on, then drain | no `off` until 3 % |
+| Lock, Unlock | `← fob` replies. With `BRIDGE_HAS_FOB 0` the bridge says there's no fob; with LEDs on 5, 6, 7 they light |
+
+The bridge asks for shutdown once until the key goes on again, so press Key on
+between tests. Anyone on your Wi-Fi can open the page; stop it with Ctrl-C
+when you're done.
+
 ## 6. Before it goes in the truck
 
 Until the reserve battery and switched buck are in, the Pi loses power the moment the ignition goes off, and

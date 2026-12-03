@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas bench</title>
+<style>
+:root { --bg:#f6f4ef; --card:#fff; --ink:#1f2328; --mute:#5c6370; --line:#ddd8cc; --accent:#b4690e; --ok:#1f7a3a; --bad:#b42318; --out:#1d4ed8; --in:#7c3aed; }
+@media (prefers-color-scheme: dark) { :root { --bg:#15171a; --card:#1d2024; --ink:#e8e6e3; --mute:#9aa1ab; --line:#30343a; --accent:#f0a44b; --ok:#4ade80; --bad:#f87171; --out:#60a5fa; --in:#c4b5fd; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 system-ui, sans-serif; }
+main { max-width:1000px; margin:0 auto; padding:16px; display:grid; gap:12px; grid-template-columns:1fr; }
+@media (min-width:820px) { main { grid-template-columns:1fr 1fr; } .wide { grid-column:1 / -1; } }
+h1 { font-size:20px; margin:0; }
+h2 { font-size:15px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0; }
+button { min-height:44px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; cursor:pointer; }
+button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+input[type=range] { flex:1; min-width:140px; }
+input[type=text], select { min-height:44px; padding:0 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
+.gauges { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; }
+.g { border:1px solid var(--line); border-radius:8px; padding:8px; }
+.g b { display:block; font-size:22px; }
+.g span { color:var(--mute); font-size:13px; }
+.flag { font-weight:600; }
+.flag.ok { color:var(--ok); } .flag.bad { color:var(--bad); }
+#log { height:320px; overflow:auto; font:13px/1.35 ui-monospace, monospace; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; }
+#log div { white-space:pre-wrap; word-break:break-all; }
+.out { color:var(--out); } .in { color:var(--in); } .note { color:var(--accent); font-weight:600; }
+#err { color:var(--bad); min-height:1.4em; }
+small { color:var(--mute); }
+</style>
+</head>
+<body>
+<main>
+  <header class="wide">
+    <h1>Atlas bench</h1>
+    <small>Pretend truck on Big_Mama, talking to Lil_Guy over the Pi's UART. Nothing here shuts the Pi down or touches a real truck. The fob buttons press a real fob if one is wired to the bridge.</small>
+    <div id="err" role="status" aria-live="polite"></div>
+  </header>
+
+  <section>
+    <h2>Truck</h2>
+    <div class="row">
+      <button id="ign" aria-pressed="false">Key: off</button>
+      <button data-scn="drive">Drive</button>
+      <button data-scn="park">Park</button>
+      <button data-scn="low_battery">Drain the battery</button>
+      <button data-scn="reset">Reset</button>
+    </div>
+    <div class="row"><label for="speed">Speed</label><input id="speed" type="range" min="0" max="130" step="5" value="0"><span id="speedv">0 mph</span></div>
+    <div class="row"><label for="soc">The_Juice</label><input id="soc" type="range" min="0" max="100" step="1" value="80"><span id="socv">80 %</span></div>
+    <div class="row"><label for="drain">Drain with key off</label><input id="drain" type="range" min="0" max="20" step="1" value="1"><span id="drainv">1 %/min</span></div>
+    <div class="row"><button id="chg" aria-pressed="false">Charging: no</button><button id="emerg" aria-pressed="false">Emergency mode: off</button></div>
+    <div class="gauges" style="margin-top:8px">
+      <div class="g"><span>Speed</span><b id="g-kph">0</b></div>
+      <div class="g"><span>RPM</span><b id="g-rpm">0</b></div>
+      <div class="g"><span>Coolant</span><b id="g-ect">0</b></div>
+      <div class="g"><span>Fuel</span><b id="g-fuel">0</b></div>
+      <div class="g"><span>The_Juice</span><b id="g-soc">0</b></div>
+      <div class="g"><span>Truck battery</span><b id="g-v">0</b></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Bridge (Lil_Guy)</h2>
+    <p>Link: <span id="b-link" class="flag">waiting</span></p>
+    <p>MAC: <span id="b-mac">unknown</span> · DASH paired: <span id="b-dash">no</span></p>
+    <p>Shut-down request: <span id="b-off" class="flag">none</span></p>
+    <p>Last fob: <span id="b-fob">none</span></p>
+    <div class="row">
+      <button data-do="ping">Ping</button>
+      <button data-fob="lock">Lock</button>
+      <button data-fob="unlock_driver">Unlock</button>
+      <button data-fob="start">Remote start</button>
+    </div>
+    <div class="row">
+      <label for="sync">Sync</label>
+      <select id="sync"><option>waiting</option><option>syncing</option><option>synced</option><option>partial</option><option>failed</option><option>off</option></select>
+      <button id="need" aria-pressed="true">Data waiting: yes</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Codes and alerts</h2>
+    <div class="row"><label for="code">Code</label><input id="code" type="text" value="P0420" size="7" maxlength="5"><button id="addcode">Check engine</button><button data-do="clear_codes">Clear codes</button></div>
+    <p>Codes now: <span id="codes">none</span></p>
+    <div class="row"><label for="alert">Alert</label><input id="alert" type="text" value="Bench test alert" maxlength="120"><button id="sendalert">Send to DASH</button></div>
+  </section>
+
+  <section>
+    <h2>Send a line</h2>
+    <div class="row"><label for="raw">JSON</label><input id="raw" type="text" style="flex:1" value='{"m":"bridge","t":"ping"}'><button id="sendraw">Send</button></div>
+    <small>One JSON object, sent to the bridge as one line. Frame list: D.A.S.H docs/mods/atlas-protocol.md.</small>
+  </section>
+
+  <section class="wide">
+    <h2>UART log</h2>
+    <small><span class="out">→ Pi to ESP</span> · <span class="in">← ESP to Pi</span> · <span class="note">! what it means</span></small>
+    <div id="log" role="log" aria-live="off"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let after = 0, car = null;
+const KMH = 1.609344;
+
+async function act(body) {
+  try {
+    const r = await fetch('api/do', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    $('err').textContent = r.ok ? '' : j.error;
+  } catch (e) {
+    $('err').textContent = "The bench isn't answering. Check that atlas-bench is still running on the Pi.";
+  }
+  poll();
+}
+function toggle(el, on, label) { el.setAttribute('aria-pressed', on); el.classList.toggle('on', on); el.textContent = label; }
+
+$('ign').onclick = () => act({ do: 'ign', on: !car.ign });
+$('chg').onclick = () => act({ do: 'chg', on: !car.chg });
+$('emerg').onclick = () => act({ do: 'emerg', on: !car.emerg });
+$('need').onclick = () => act({ do: 'need', on: !car.need_sync });
+document.querySelectorAll('[data-scn]').forEach(b => b.onclick = () => act({ do: 'scenario', text: b.dataset.scn }));
+document.querySelectorAll('[data-do]').forEach(b => b.onclick = () => act({ do: b.dataset.do }));
+document.querySelectorAll('[data-fob]').forEach(b => b.onclick = () => {
+  if (b.dataset.fob === 'start' && !confirm('Remote start: press the fob\'s start button now?')) return;
+  act({ do: 'fob', text: b.dataset.fob });
+});
+$('speed').oninput = () => $('speedv').textContent = $('speed').value + ' mph';
+$('speed').onchange = () => act({ do: 'speed', num: $('speed').value * KMH });
+$('soc').oninput = () => $('socv').textContent = $('soc').value + ' %';
+$('soc').onchange = () => act({ do: 'soc', num: +$('soc').value });
+$('drain').oninput = () => $('drainv').textContent = $('drain').value + ' %/min';
+$('drain').onchange = () => act({ do: 'drain', num: +$('drain').value });
+$('sync').onchange = () => act({ do: 'sync', text: $('sync').value });
+$('addcode').onclick = () => act({ do: 'code', text: $('code').value });
+$('sendalert').onclick = () => act({ do: 'alert', text: $('alert').value });
+$('sendraw').onclick = () => act({ do: 'raw', text: $('raw').value });
+
+function ago(ms) { const s = Math.round(ms / 1000); return s < 60 ? s + ' s ago' : Math.round(s / 60) + ' min ago'; }
+
+async function poll() {
+  let s;
+  try { s = await (await fetch('api/state?after=' + after)).json(); }
+  catch (e) { $('b-link').textContent = 'bench not answering'; $('b-link').className = 'flag bad'; return; }
+  car = s.car;
+  const c = s.car, b = s.bridge;
+  toggle($('ign'), c.ign, 'Key: ' + (c.ign ? 'on' : 'off'));
+  toggle($('chg'), c.chg, 'Charging: ' + (c.chg ? 'yes' : 'no'));
+  toggle($('emerg'), c.emerg, 'Emergency mode: ' + (c.emerg ? 'on' : 'off'));
+  toggle($('need'), c.need_sync, 'Data waiting: ' + (c.need_sync ? 'yes' : 'no'));
+  if (document.activeElement !== $('soc')) { $('soc').value = Math.floor(c.soc); $('socv').textContent = Math.floor(c.soc) + ' %'; }
+  if (document.activeElement !== $('speed')) { const mph = Math.round(c.target_kph / KMH / 5) * 5; $('speed').value = mph; $('speedv').textContent = mph + ' mph'; }
+  if (document.activeElement !== $('drain')) { $('drain').value = c.drain; $('drainv').textContent = c.drain + ' %/min'; }
+  if (document.activeElement !== $('sync')) $('sync').value = c.sync;
+  $('g-kph').textContent = Math.round(c.kph / KMH) + ' mph';
+  $('g-rpm').textContent = Math.round(c.rpm);
+  $('g-ect').textContent = Math.round(c.ect * 9 / 5 + 32) + ' °F';
+  $('g-fuel').textContent = Math.round(c.fuel) + ' %';
+  $('g-soc').textContent = Math.floor(c.soc) + ' %';
+  $('g-v').textContent = c.volts.toFixed(1) + ' V';
+  $('codes').textContent = c.codes.length ? c.codes.join(', ') : 'none';
+  const heard = b.last_heard ? s.now - b.last_heard : null;
+  $('b-link').textContent = heard === null ? (b.fake ? 'pretend bridge, waiting' : 'nothing heard yet: press Ping') : 'heard ' + ago(heard) + (b.fake ? ' (pretend bridge)' : '');
+  $('b-link').className = 'flag ' + (heard !== null && heard < 30000 ? 'ok' : 'bad');
+  $('b-mac').textContent = b.mac || 'unknown';
+  $('b-dash').textContent = b.dash ? 'yes' : 'no';
+  $('b-off').textContent = b.off_why ? b.off_why + ', ' + ago(s.now - b.off_at) : 'none';
+  $('b-off').className = 'flag ' + (b.off_why ? 'bad' : 'ok');
+  $('b-fob').textContent = b.last_fob || 'none';
+  const log = $('log'), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+  for (const l of s.log || []) {
+    const d = document.createElement('div');
+    d.className = l.dir;
+    const t = new Date(l.at).toLocaleTimeString();
+    d.textContent = t + ' ' + (l.dir === 'out' ? '→ ' : l.dir === 'in' ? '← ' : '! ') + l.text;
+    log.appendChild(d);
+    after = l.n;
+  }
+  while (log.childElementCount > 400) log.firstChild.remove();
+  if (stick) log.scrollTop = log.scrollHeight;
+}
+poll();
+setInterval(poll, 1000);
+</script>
+</body>
+</html>
