@@ -159,7 +159,7 @@ mod on channel 6 shows it. Over MQTT instead:
 ## Bench SD image: flash and go
 
 The quickest bench: an SD card image with everything below baked in. Flash
-`atlas-bench-pi3-arm64.img.xz` (from the A.T.L.A.S releases) with Raspberry
+`atlas-bench-pi3-arm64.img.xz` (built with [bench-image/](bench-image/README.md); Wizard has a copy) with Raspberry
 Pi Imager ("Use custom") or balenaEtcher, put it in the Pi, plug in Ethernet
 and HDMI, power on. There is no login and nothing to set up.
 
