@@ -291,3 +291,24 @@ guessed by a model: `GET /api/energy?w=105&h=2&wh=1002&ac=0&pct=100` →
 (`internal/power.Energy`). With `ac=1` it adds the inverter loss (85 %
 efficient: 24.7 %). Any assistant (FAITH, S.C.R.E.E.N voice) should call this as
 a tool.
+
+## Radio (AM, FM, weather)
+
+Receive only; transmitting on these bands isn't allowed.
+
+| Part | Does |
+| --- | --- |
+| RTL-SDR Blog V4 (USB, on the X852's spare port) | AM, FM, NOAA weather radio (162 MHz), and later aircraft (ADS-B) and APRS positions |
+| or a Si4735 board (I2C) | AM, FM and shortwave at much lower power, no SDR |
+
+- **Weather alerts with no cell service:** truckd listens to the nearest NOAA
+  station's alert tone (SAME codes) and posts storm warnings to DASH, the
+  dashboard and Mattermost `~truck`.
+- **Listening:** audio streams to the phone (DASH app) or the truck stereo
+  (AUX or Bluetooth).
+- **Antenna:** FM and weather radio can share the truck's own radio antenna
+  through a receive splitter; AM wants the truck antenna directly. Its socket
+  is on the radio panel ([antennas.md](antennas.md)).
+
+What goes wrong: the SDR draws about 1.5 W and warms up; it's on only while
+driving or at camp, not in limited mode.

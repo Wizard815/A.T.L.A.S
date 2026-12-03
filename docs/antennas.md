@@ -12,6 +12,13 @@ everything. But each band can have one swap point and three antennas.
 
 Weather is a sensor, not a radio, so it needs no antenna.
 
+## The radio panel
+
+One panel on the main unit's box with a labeled bulkhead socket per radio:
+915 MHz (N-type), LTE main and diversity, GNSS, Wi-Fi (RP-SMA), Lil_Guy
+(RP-SMA), and the radio receiver (SMA). Short pigtails inside, real cable
+outside, so any antenna swaps at the panel without opening the box.
+
 ## Lil_Guy (XIAO ESP32C6)
 
 Lil_Guy has its own small antenna on the board **and** a U.FL socket, with an
@@ -48,6 +55,18 @@ one puck, a separate cable per radio.
 
 Waterproofing: N-type connectors outside, self-amalgamating tape over every
 outdoor joint, and a drip loop where cables enter.
+
+## Longer range: a bigger Meshtastic radio
+
+Height beats power: the antenna 10 m up a tree or mast gains more than any
+amplifier. After that:
+
+- **Station G2** (B&Q Consulting) in place of the RAK4631: built for
+  Meshtastic, up to 30 dBm (1 W), a receive amplifier, runs from 12 V. US 915 MHz
+  allows 1 W into an antenna of up to 6 dBi, so G2 + a 6 dBi antenna is the
+  legal top. Set the G2's power down when using the 8 dBi whip.
+- **A repeater left behind:** a small solar Meshtastic node (router role) high
+  on a ridge or tree near camp.
 
 Power limit: a RAK4631 sends at most about 22 dBm, so even an 8 dBi antenna stays
 well under the US 915 MHz limit of 36 dBm EIRP.
