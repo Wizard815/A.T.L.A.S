@@ -96,6 +96,12 @@ The page at `http://atlas.local` ([dashboard.md](dashboard.md)) uses two routes.
 Anything else is refused. The owner key goes in `Authorization: Bearer`, never
 a cookie, so other pages can't send these.
 
+## Agents (MCP)
+
+`POST /mcp`: one tool list for any MCP client, with read and owner tokens,
+confirm, a moving-truck block, mechanic mode and an action log. See
+[agents.md](agents.md).
+
 ## Offline brain
 
 Questions from DASH, S.C.R.E.E.N and voice, answered at home when home can be

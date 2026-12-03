@@ -130,6 +130,8 @@ func TestDashboard_ActChecks(t *testing.T) {
 		{`{"do":"rm -rf"}`, 400},
 		{`not json`, 400},
 		{`{"do":"sync_now"}`, 200},
+		{`{"do":"mechanic","on":false}`, 200},
+		{`{"do":"mechanic"}`, 400},
 	}
 	for _, c := range cases {
 		var acts []Action

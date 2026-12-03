@@ -27,7 +27,7 @@ Design plan: https://claude.ai/artifact/9NbqhnBu763WGw4LTWEkMh
 ## Layout
 
 ```
-docs/        start-here, editions, mattermost, system-map, uplinks, dashboard, architecture, power, sync, protocol, api, share, remote-start, tilt, home-assistant, mods, security, antennas, lte-data, parts
+docs/        start-here, editions, mattermost, system-map, uplinks, dashboard, agents, architecture, power, sync, protocol, api, share, remote-start, tilt, home-assistant, mods, security, antennas, lte-data, parts
 protocol/    message envelope schema (C header and Go types generated from it)
 brain/
   truckd/    Go service
@@ -48,6 +48,7 @@ home/        Overseer token, Home Assistant package, Unraid share, mesh gateway
 - **D.A.S.H**: the Atlas mod, `dash/v1/atlas/<type>` (spec in D.A.S.H `docs/mods/atlas-protocol.md`).
 - **DASH phone app**: the Atlas mod is the phone app (owner tools, remote start with a confirm), built against [docs/api.md](docs/api.md). No separate Atlas app.
 - **FAITH**: can ask for a Yes on remote start when home.
+- **Any MCP client** (FAITH, Hermes, the phone's offline brain, Claude): `POST /mcp` with a read or owner token; every call is logged and synced to Overseer ([docs/agents.md](docs/agents.md)).
 
 ## License
 

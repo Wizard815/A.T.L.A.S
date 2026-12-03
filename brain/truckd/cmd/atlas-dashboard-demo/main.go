@@ -1,35 +1,120 @@
 // Command atlas-dashboard-demo serves the Atlas dashboard with made-up data,
 // to see and test the page without a truck. The owner key is "demo-owner-key".
+// It also serves the agent endpoint at /mcp (docs/agents.md): "demo-owner-key"
+// is an owner, "demo-read-key" may only read.
 //
 //	go run ./cmd/atlas-dashboard-demo -addr 127.0.0.1:8099
 //	go run ./cmd/atlas-dashboard-demo -no-modem   # a truck without the 4G modem
+//	go run ./cmd/atlas-dashboard-demo -mph 40     # a truck on the road
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log"
 	"math"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
+	"github.com/Wizard815/A.T.L.A.S/brain/truckd/internal/actionlog"
 	"github.com/Wizard815/A.T.L.A.S/brain/truckd/internal/dashboard"
+	"github.com/Wizard815/A.T.L.A.S/brain/truckd/internal/lights"
+	"github.com/Wizard815/A.T.L.A.S/brain/truckd/internal/mcp"
 )
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8099", "listen address")
 	noModem := flag.Bool("no-modem", false, "act like a truck with no 4G modem")
+	mph := flag.Float64("mph", 0, "the truck's speed; -1 = unknown")
+	logPath := flag.String("log", filepath.Join(os.TempDir(), "atlas-demo", "actions.jsonl"), "agent action log")
 	flag.Parse()
 
 	d := newDemo(time.Now(), !*noModem)
-	h := dashboard.Handler(dashboard.Options{
+	d.mph = *mph
+	alog, err := actionlog.Open(*logPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	d.alog = alog
+	mux := http.NewServeMux()
+	mux.Handle("/", dashboard.Handler(dashboard.Options{
 		Snapshot: d.snapshot,
 		Owner:    dashboard.BearerOwner(func(t string) bool { return t == "demo-owner-key" }),
 		Act:      d.act,
-	})
-	log.Printf("Atlas dashboard demo on http://%s (owner key: demo-owner-key)", *addr)
-	log.Fatal(http.ListenAndServe(*addr, h))
+	}))
+	mux.Handle("/mcp", mcp.Handler(mcp.Options{
+		Tools:  mcp.AtlasTools(d.deps()),
+		Caller: demoCaller,
+		Motion: func() mcp.Motion {
+			d.mu.Lock()
+			defer d.mu.Unlock()
+			return mcp.Motion{MPH: d.mph, Known: d.mph >= 0}
+		},
+		Mechanic: func() bool { d.mu.Lock(); defer d.mu.Unlock(); return d.mechanic },
+		Log:      alog,
+		Origins:  []string{"http://" + *addr},
+	}))
+	log.Printf("Atlas dashboard demo on http://%s (owner key: demo-owner-key), MCP at /mcp (read key: demo-read-key), action log %s", *addr, *logPath)
+	log.Fatal(http.ListenAndServe(*addr, mux))
+}
+
+func demoCaller(tok string) (mcp.Caller, bool) {
+	switch tok {
+	case "demo-owner-key":
+		return mcp.Caller{Name: "owner", Role: mcp.Owner}, true
+	case "demo-read-key":
+		return mcp.Caller{Name: "reader", Role: mcp.Read}, true
+	}
+	return mcp.Caller{}, false
+}
+
+// deps wires the agent tools to the made-up truck.
+func (d *demo) deps() mcp.Deps {
+	return mcp.Deps{
+		Status: func() any {
+			s := d.snapshot()
+			s.Logs, s.Graph, s.Agents, s.Share = nil, nil, nil, nil
+			s.Status.Now = time.Now().Unix()
+			return s
+		},
+		Weather: func() any { return demoWeather(time.Now()) },
+		Lights: func() any {
+			d.mu.Lock()
+			defer d.mu.Unlock()
+			return d.lights.Channels
+		},
+		House:  func() (float64, float64) { return 1070, 82 },
+		Recent: d.alog.Recent,
+		SetLight: func(ch int, on bool, level int) error {
+			d.mu.Lock()
+			defer d.mu.Unlock()
+			d.lights.Update(math.Max(d.mph, 0), true, time.Now())
+			return d.lights.Set(ch, on, level)
+		},
+		Fob: func(_ context.Context, a string) (string, error) {
+			d.mu.Lock()
+			defer d.mu.Unlock()
+			d.logs = append(d.logs, time.Now().Format("15:04:05")+" bridge: fob "+a+" (agent)")
+			return "Lil_Guy pressed " + a + " (demo: no truck)", nil
+		},
+		Hotspot: func(on, guests bool) error {
+			d.mu.Lock()
+			defer d.mu.Unlock()
+			d.lte.HotspotOn, d.lte.GuestsNet = on, on && guests
+			return nil
+		},
+		SyncNow: func() error { return nil },
+		SetMechanic: func(on bool) error {
+			d.mu.Lock()
+			defer d.mu.Unlock()
+			d.mechanic = on
+			return nil
+		},
+	}
 }
 
 type demo struct {
@@ -40,6 +125,10 @@ type demo struct {
 	guestOn    bool
 	guestUntil int64
 	logs       []string
+	mph        float64
+	mechanic   bool
+	alog       *actionlog.Log
+	lights     lights.State
 }
 
 func ip(i int) *int { return &i }
@@ -71,6 +160,9 @@ func newDemo(now time.Time, modem bool) *demo {
 		d.wifi.Uplink = "phone hotspot"
 		d.wifi.Outside = "Pixel 8 hotspot"
 	}
+	d.lights = lights.State{Channels: []lights.Channel{
+		{Name: "Light bar", MaxMPH: 25}, {Name: "Rock lights"}, {Name: "Camp light", Dimmable: true, On: true, Level: 40}, {Name: "Ditch lights", MaxMPH: 25},
+	}}
 	d.limits()
 	d.logs = []string{
 		"16:02:11 truckd started (v0.3.0)",
@@ -168,12 +260,30 @@ func (d *demo) snapshot() dashboard.Snapshot {
 		Graph: graph,
 		Brain: &dashboard.Brain{Answering: "phone", Phone: "Pixel 8", Model: "gemma-4-E4B (phone)", PhoneSeen: n - 8,
 			Home: "reachable over 4G", Cloud: "off", Recent: []string{"DASH: engine temp? (phone, 4 s)", "S.C.R.E.E.N: how far to camp? (phone, 6 s)", "voice: is the cooler cold? (phone, 9 s)"}},
-		LTE:     &lte,
-		WiFi:    &wifi,
-		Logs:    d.logs,
-		Weather: demoWeather(now),
-		Share:   d.share(now),
+		LTE:      &lte,
+		WiFi:     &wifi,
+		Logs:     d.logs,
+		Weather:  demoWeather(now),
+		Share:    d.share(now),
+		Mechanic: d.mechanic,
+		Agents:   d.agentLines(),
 	}
+}
+
+func (d *demo) agentLines() []string {
+	if d.alog == nil {
+		return nil
+	}
+	es, _ := d.alog.Recent(8)
+	var out []string
+	for _, e := range es {
+		what := "done"
+		if !e.OK {
+			what = "refused: " + e.Why
+		}
+		out = append(out, e.TS.Local().Format("15:04:05")+" "+e.Who+" "+e.Tool+" "+string(e.Args)+": "+what)
+	}
+	return out
 }
 
 func fp(v float64) *float64 { return &v }
@@ -257,6 +367,8 @@ func (d *demo) act(a dashboard.Action) error {
 		d.wifi.ShownUntil = time.Now().Add(time.Duration(a.Minutes) * time.Minute).Unix()
 	case "wifi_pass":
 		d.wifi.PasswordSet = true
+	case "mechanic":
+		d.mechanic = on
 	case "guest_share":
 		d.guestOn, d.guestUntil = on, 0
 		if on && a.Minutes > 0 {

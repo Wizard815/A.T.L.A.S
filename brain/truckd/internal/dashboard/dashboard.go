@@ -77,7 +77,11 @@ type Snapshot struct {
 	// Weather is public, like Status. Share is the owner's.
 	Weather *Weather `json:"weather,omitempty"`
 	Share   *Share   `json:"share,omitempty"`
-	Owner   bool     `json:"owner"`
+	// Mechanic is mechanic mode: agents may only lock and turn things off
+	// (docs/agents.md). Agents is the action log's newest lines, in words.
+	Mechanic bool     `json:"mechanic"`
+	Agents   []string `json:"agents,omitempty"`
+	Owner    bool     `json:"owner"`
 }
 
 // LTE is the 4G modem and its monthly data (docs/lte-data.md).
@@ -182,11 +186,12 @@ type Action struct {
 //	wifi_show    minutes       show the name for 1 to 60 minutes, then hide it again
 //	wifi_pass    password      8 to 63 printable ASCII characters (WPA2)
 //	guest_share  on, minutes   Truck Share guest mode; minutes 0 = until turned off, at most 720
+//	mechanic     on            mechanic mode (agents only lock and turn things off)
 //	sync_now, restart         no fields
 var actions = map[string]bool{
 	"lte": true, "lte_cap": true, "hotspot": true, "guests_net": true, "antenna": true,
 	"diversity": true, "wifi_hidden": true, "wifi_show": true, "wifi_pass": true,
-	"sync_now": true, "restart": true, "guest_share": true,
+	"sync_now": true, "restart": true, "guest_share": true, "mechanic": true,
 }
 
 // ErrBadAction is returned for an action the page shouldn't send.
@@ -199,7 +204,7 @@ func (a Action) Check(antennas []string) error {
 		return bad("unknown action")
 	}
 	switch a.Do {
-	case "lte", "hotspot", "guests_net", "diversity", "wifi_hidden":
+	case "lte", "hotspot", "guests_net", "diversity", "wifi_hidden", "mechanic":
 		if a.On == nil {
 			return bad("say on or off")
 		}

@@ -363,6 +363,9 @@ function pLogs(s) {
   return `<div class="card"><h2>Tools</h2><div class="inline">
       <button class="act" data-do="sync_now">Sync now</button>
       <button class="act" data-do="restart" data-confirm="Restart truckd? The page comes back in about 10 seconds.">Restart truckd</button></div></div>
+    <div class="card" style="margin-top:12px"><h2>Agents</h2>
+      <div class="row"><span>Mechanic mode: agents can only lock and turn things off. Agents can't turn this off.</span>${sw("mech", !!s.mechanic, "Mechanic mode", "mechanic")}</div>
+      <pre>${h((s.agents || []).join("\n")) || "No agent has used Atlas yet."}</pre></div>
     <div class="card" style="margin-top:12px"><h2>Log (newest last)</h2><pre>${h((s.logs || []).join("\n")) || "Nothing logged yet."}</pre></div>`;
 }
 

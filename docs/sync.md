@@ -9,7 +9,7 @@
 4. **Prove home:** WireGuard to Unraid and Overseer `/health`. An SSID alone is
    not trusted.
 5. **Sync, small things first:**
-   1. records to Overseer, `POST /api/ingest?name=truck`, stable ids so resends are harmless;
+   1. records to Overseer, `POST /api/ingest?name=truck`, stable ids so resends are harmless; this includes the agent action log (`kind: "truck_agent"`, [agents.md](agents.md));
    2. live state to Home Assistant over the MQTT bridge with discovery;
    3. files to the copyparty on Unraid over WebDAV (`rclone sync`), `trips/<date>-<name>/` (skipped on metered links);
    4. pull known networks, module config and firmware.

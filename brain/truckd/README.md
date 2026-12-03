@@ -14,6 +14,8 @@ The Go service on the Pi. See [docs/architecture.md](../../docs/architecture.md)
 | `internal/power` `Energy` | battery maths for assistants (W × h → % of a battery) | written, tested |
 | `internal/weather` | sensors + Open-Meteo forecast, kept on disk, `wx` frame | written, tested |
 | `internal/dashboard` | the web dashboard, including Weather and Truck Share pages | written, tested |
+| `internal/mcp` | `POST /mcp` for any AI: tool list, read and owner tokens, confirm, moving-truck block, mechanic mode ([docs/agents.md](../../docs/agents.md)) | written, tested; runs in the demo |
+| `internal/actionlog` | every agent call on disk, unsent lines to Overseer | written, tested |
 | `internal/frame` | dash-mod v1 encoding (240-byte limit) | written |
 
 ```sh
