@@ -310,5 +310,15 @@ Receive only; transmitting on these bands isn't allowed.
   through a receive splitter; AM wants the truck antenna directly. Its socket
   is on the radio panel ([antennas.md](antennas.md)).
 
+- **CB and GMRS scanner:** the same SDR hears CB (27 MHz) and GMRS (462 MHz).
+  Atlas can watch channel 19, channel 9 (emergency) or the group's GMRS channel
+  and show activity on DASH. Talking stays on the CB or GMRS radio itself;
+  Atlas never transmits on its own.
+
+Meshtastic vs CB/GMRS: Meshtastic carries encrypted text, positions and alerts
+far through other nodes (no photos, video or practical voice); CB and GMRS are
+instant voice. Use a private Meshtastic channel with a random key; the default
+`LongFast` key is public.
+
 What goes wrong: the SDR draws about 1.5 W and warms up; it's on only while
 driving or at camp, not in limited mode.
