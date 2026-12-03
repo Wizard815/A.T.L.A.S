@@ -12,6 +12,47 @@ is no Witty Pi. Wiring, the 7-day budget and the battery choice:
 | Driving | ignition on | about 1.5 to 3 W, plus 1 to 3 W with LTE on |
 | Share | turned on from the app or the button | about 2 to 4 W (4 to 7 W as a hotspot over LTE), until off, a timeout, or 12.4 V |
 
+## The_Juice as a 12 V powersports battery (2026-12-03)
+
+Wizard is getting a 12 V four-wheeler battery for The_Juice instead of
+building the LTO pack. Everything else stays the same: the bridge switches
+the Pi's 5 V buck, and the 15 % shutdown and emergency mode work on the
+battery's usable Wh.
+
+**Size:** Atlas needs about 10 Wh a week parked, and a night of Truck Share or
+the LTE hotspot at camp is about 12 h × 6 W = 70 Wh. Aim for about 100 Wh
+usable.
+
+| Battery | Rated | Usable | Cold | Notes |
+| --- | --- | --- | --- | --- |
+| **AGM, YTX20L-BS size, 18 to 20 Ah (pick)** | about 220 Wh | about 110 Wh (stop at 50 %), about 60 Wh at -20 °C | charges below freezing, slowly | about $80 to $110, about 6.5 kg; heat over 50 °C shortens its life, so keep it under the seat |
+| LiFePO4 powersports, 12 Ah | about 150 Wh | about 135 Wh | must not charge below 0 °C: only with a BMS that has low-temperature charge cut-off | lighter, more cycles; check the listing says low-temp protection. Ignore "PbEq Ah" ratings: use the real Ah |
+
+**Charging from the truck:** a small adjustable CC/CV buck-boost module (5 to
+9 A class, about $20), set by hand, after the ideal-diode board:
+
+| Battery | Voltage | Current |
+| --- | --- | --- |
+| AGM 18 to 20 Ah | 13.8 V (safe to hold for hours) | 3 A |
+| LiFePO4 12 Ah | 14.2 V | 3 A |
+
+- Its enable goes to ACC (through a small relay or its EN pin), so it charges
+  only while the engine runs.
+- Why not a 20 A DC-DC charger (Renogy, Victron Orion): 20 A is too much for
+  a battery this small (AGM 18 Ah wants about 5 A or less). They suit a 50 Ah
+  or larger house battery. A VSR or isolator doesn't work well either: the
+  2017 Colorado's charging voltage moves around (it can sit near 12.6 V).
+- Fuses: 15 A at the truck battery, 10 A at The_Juice's positive, 14 AWG wire.
+
+**Protecting it:**
+
+- truckd's 15 % is 15 % of the usable Wh: for AGM that's about 12.2 V
+  resting (half charge). Set the INA226 capacity to the usable Wh, not the rated.
+- A hardware low-voltage disconnect (about $15, set to 11.8 V for AGM or
+  12.0 V for LiFePO4) on the output, in case the Pi and the bridge both fail.
+- The bridge's always-on 3.3 V buck sits before the disconnect only if it
+  draws under 1 mA; otherwise after it.
+
 ## Three sources, one reserve
 
 | Source | When | Role |
