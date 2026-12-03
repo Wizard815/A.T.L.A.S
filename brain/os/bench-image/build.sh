@@ -53,8 +53,19 @@ rm -f "$s/multi-user.target.wants/userconfig.service"
 for u in userconfig getty@tty1 serial-getty@ttyAMA0 serial-getty@serial0; do
   ln -sf /dev/null "$s/$u.service"
 done
+# Slim it down so the .img.xz fits in 500 MB: the bench never runs apt,
+# and a Pi 3B+ needs neither the Pi 5 kernel nor other vendors' Wi-Fi
+# firmware. apt update brings the lists back if you ever need them.
+rm -rf "$r"/var/cache/apt/*.bin "$r"/var/lib/apt/lists/* "$r"/usr/share/doc/* "$r"/usr/share/man/*
+find "$r/usr/share/locale" -mindepth 1 -maxdepth 1 -type d ! -name 'en' ! -name 'en_US' -exec rm -rf {} +
+rm -rf "$r"/usr/lib/firmware/{ath10k,ath11k,ath12k,rtw89,mediatek,mrvl}
+rm -rf "$r"/usr/lib/modules/*-rpi-2712 "$r"/boot/*-rpi-2712
 echo atlas-bench > "$r/etc/hostname"
 sed -i 's/raspberrypi/atlas-bench/g' "$r/etc/hosts"
+# Zero the free space, so it compresses to nothing.
+dd if=/dev/zero of="$r/zero" bs=4M status=none 2>/dev/null || true
+rm -f "$r/zero"
+sync
 umount "$r"
 
 echo "== boot partition"
