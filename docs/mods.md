@@ -190,7 +190,7 @@ What Atlas knows about the house supply:
   `{"t":"power","src":"house","run":0,"tv":0,"hv":12.9,"hsoc":82,"hin":45,"hout":18,"hn":"Jackery","rv":13.2,"rsoc":96,"w":0}`
   with hours left (`hh`) when it's running down. `hv` is left out when nothing is
   plugged in. In the `lights` frame, `lvl` is `null` for on/off-only channels. Amber at 20 % house or 30 %
-  reserve; red at 5 % reserve (save and shut down).
+  reserve; red at 15 % reserve (save and shut down, unless emergency mode is on: see power.md).
 
 ## Mesh map (Meshtastic friends)
 
