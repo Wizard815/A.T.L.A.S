@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 )
 
@@ -37,27 +38,55 @@ func main() {
 	dev := flag.String("serial", "/dev/ttyAMA0", "the UART wired to the bridge")
 	fake := flag.Bool("fake", false, "no ESP: a pretend bridge answers instead")
 	every := flag.Duration("every", 2*time.Second, "how often the truck sends its frames")
+	demo := flag.Bool("demo", false, "start the hour-long demo trip at once (it loops)")
+	tty := flag.String("console", "", "draw a status screen on this terminal, e.g. /dev/tty1 (HDMI)")
+	bankMah := flag.Float64("bank-mah", 0, "the bench's USB power bank in mAh, for a time-left estimate (0: none)")
+	benchW := flag.Float64("bench-w", 2.6, "what the Pi, HDMI and the ESP draw together, in watts")
+	esptool := flag.String("esptool", "python3 -m esptool", "the esptool command, for Flash on the page")
+	esptoolPath := flag.String("esptool-path", "/opt/atlas/esptool", "PYTHONPATH for esptool")
+	firmware := flag.String("firmware", "/opt/atlas/firmware/bridge-c3.bin", "the bridge firmware (merged image) for Flash")
 	flag.Parse()
 
 	var link io.ReadWriter
+	var sl *serialLink
 	if *fake {
 		link = newFakeBridge(60 * time.Second)
 		log.Print("bench: using the pretend bridge (-fake)")
 	} else {
-		f, err := openSerial(*dev)
+		var err error
+		sl, err = newSerialLink(*dev)
 		if err != nil {
 			log.Fatalf("bench: %v", err)
 		}
-		link = f
+		link = sl
 	}
 
 	b := newBench(link, *fake)
+	if *bankMah > 0 {
+		b.host.bankWh = *bankMah / 1000 * 3.7 * 0.85 // cells at 3.7 V, about 85 % reaches the Pi
+	}
+	b.host.benchW = *benchW
+	if sl != nil {
+		if _, err := os.Stat(*firmware); err == nil {
+			b.fl = &flasher{link: sl, esptool: strings.Fields(*esptool), env: []string{"PYTHONPATH=" + *esptoolPath}, firmware: *firmware}
+		}
+	}
+	b.cam = &camera{}
+	go b.cam.detect()
+	if *demo {
+		b.mu.Lock()
+		b.startDemo()
+		b.mu.Unlock()
+	}
 	go b.readLoop(bufio.NewReader(link))
 	go b.run(*every)
+	if *tty != "" {
+		go b.console(*tty, portOf(*listen))
+	}
 
 	page, _ := pageFS.ReadFile("page.html")
 	mux := b.routes(page)
-	log.Printf("bench: page on http://%s (or http://atlas.local%s from your phone)", *listen, portOf(*listen))
+	log.Printf("bench: page on http://%s", *listen)
 	log.Fatal(http.ListenAndServe(*listen, mux))
 }
 
@@ -74,9 +103,13 @@ func openSerial(dev string) (*os.File, error) {
 	return f, nil
 }
 
+// portOf is ":8090" for a URL, or "" for port 80.
 func portOf(listen string) string {
 	for i := len(listen) - 1; i >= 0; i-- {
 		if listen[i] == ':' {
+			if listen[i:] == ":80" {
+				return ""
+			}
 			return listen[i:]
 		}
 	}

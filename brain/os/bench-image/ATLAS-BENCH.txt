@@ -1,0 +1,19 @@
+Atlas bench SD card
+
+Put this card in the Pi 3B+, plug in Ethernet (to your router) and HDMI, and
+power it on. No login and no setup: after about a minute the HDMI screen shows
+the address of the bench page, e.g. http://192.168.1.40, and a run timer.
+
+The page plays an hour-long pretend trip that loops, with Atlas's power
+numbers, and talks to the bridge ESP32-C3 on the header pins:
+  Pi pin 4 (5 V)    -> C3 5V
+  Pi pin 6 (GND)    -> C3 GND
+  Pi pin 8 (TX)     -> C3 20
+  Pi pin 10 (RX)    -> C3 21
+  Pi pin 16 (GPIO23)-> C3 3
+Flash Lil_Guy from the page: hold BOOT on the C3, tap RST, let go, press Flash.
+
+There is no login on this card (SSH off, user locked). To change the power
+bank size, edit /etc/systemd/system/atlas-bench.service (-bank-mah).
+
+More: https://github.com/Wizard815/A.T.L.A.S/blob/main/brain/os/README.md

@@ -24,6 +24,12 @@ input[type=text], select { min-height:44px; padding:0 10px; border-radius:8px; b
 .g { border:1px solid var(--line); border-radius:8px; padding:8px; }
 .g b { display:block; font-size:22px; }
 .g span { color:var(--mute); font-size:13px; }
+.timer { font:700 40px/1.1 ui-monospace, monospace; }
+.bar { height:10px; background:var(--bg); border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--accent); width:0; }
+table { border-collapse:collapse; width:100%; }
+td { padding:3px 0; border-bottom:1px solid var(--line); }
+td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
 .flag { font-weight:600; }
 .flag.ok { color:var(--ok); } .flag.bad { color:var(--bad); }
 #log { height:320px; overflow:auto; font:13px/1.35 ui-monospace, monospace; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; }
@@ -40,6 +46,29 @@ small { color:var(--mute); }
     <small>Pretend truck on Big_Mama, talking to Lil_Guy over the Pi's UART. Nothing here shuts the Pi down or touches a real truck. The fob buttons press a real fob if one is wired to the bridge.</small>
     <div id="err" role="status" aria-live="polite"></div>
   </header>
+
+  <section>
+    <h2>This bench</h2>
+    <div class="timer" id="t-run">0:00:00</div>
+    <small>running · Pi up <span id="t-up">?</span></small>
+    <p id="t-ips"></p>
+    <p>Power bank: <span id="t-bank">no size set</span></p>
+    <p>Pi power: <span id="t-power">unknown</span></p>
+  </section>
+
+  <section>
+    <h2>Demo trip</h2>
+    <div class="row"><button id="demo" aria-pressed="false">Demo: off</button><span id="d-min"></span></div>
+    <div class="bar" aria-hidden="true"><i id="d-bar"></i></div>
+    <p id="d-phase" role="status" aria-live="polite">An hour of a pretend trip that loops: home sync, highway, trail, camp, drive home. Touching the truck controls stops it.</p>
+  </section>
+
+  <section>
+    <h2>Atlas power</h2>
+    <p><b id="p-load">0 W</b> draw · The_Juice <b id="p-juice">0 Wh</b> · <span id="p-left"></span></p>
+    <table id="p-parts"></table>
+    <small>Uplink: <span id="p-up"></span>. Numbers are what Atlas's parts draw in the truck (simulated), not this bench.</small>
+  </section>
 
   <section>
     <h2>Truck</h2>
@@ -91,6 +120,23 @@ small { color:var(--mute); }
   </section>
 
   <section>
+    <h2>Camera</h2>
+    <img id="cam" alt="Live picture from the Pi camera" style="width:100%;border-radius:8px;display:none">
+    <p id="cam-words" role="status" aria-live="polite">Looking for a camera...</p>
+    <div class="row"><button id="cam-detect">Look again</button></div>
+  </section>
+
+  <section>
+    <h2>Flash Lil_Guy</h2>
+    <ol>
+      <li>Hold the C3's BOOT button, tap RST, let go of BOOT. (New C3: hold BOOT while it powers up.)</li>
+      <li>Press Flash and watch the log (about 30 s).</li>
+      <li>Tap RST to start it, then Ping.</li>
+    </ol>
+    <div class="row"><button id="flash">Flash the bridge firmware</button></div>
+  </section>
+
+  <section>
     <h2>Send a line</h2>
     <div class="row"><label for="raw">JSON</label><input id="raw" type="text" style="flex:1" value='{"m":"bridge","t":"ping"}'><button id="sendraw">Send</button></div>
     <small>One JSON object, sent to the bridge as one line. Frame list: D.A.S.H docs/mods/atlas-protocol.md.</small>
@@ -120,6 +166,9 @@ async function act(body) {
 function toggle(el, on, label) { el.setAttribute('aria-pressed', on); el.classList.toggle('on', on); el.textContent = label; }
 
 $('ign').onclick = () => act({ do: 'ign', on: !car.ign });
+let demoOn = false;
+$('demo').onclick = () => act({ do: 'demo', on: !demoOn });
+$('flash').onclick = () => { if (confirm('Is the C3 in flash mode (BOOT held while RST tapped)?')) act({ do: 'flash' }); };
 $('chg').onclick = () => act({ do: 'chg', on: !car.chg });
 $('emerg').onclick = () => act({ do: 'emerg', on: !car.emerg });
 $('need').onclick = () => act({ do: 'need', on: !car.need_sync });
@@ -147,7 +196,23 @@ async function poll() {
   try { s = await (await fetch('api/state?after=' + after)).json(); }
   catch (e) { $('b-link').textContent = 'bench not answering'; $('b-link').className = 'flag bad'; return; }
   car = s.car;
-  const c = s.car, b = s.bridge;
+  const c = s.car, b = s.bridge, d = s.demo, p = s.power, t = s.bench;
+  demoOn = d.on;
+  toggle($('demo'), d.on, 'Demo: ' + (d.on ? 'running' : 'off'));
+  $('d-min').textContent = d.on ? 'minute ' + Math.floor(d.min) + ' of 60' + (d.loops ? ', loop ' + (d.loops + 1) : '') : '';
+  $('d-bar').style.width = (d.on ? d.min / 60 * 100 : 0) + '%';
+  if (d.on) $('d-phase').textContent = d.phase;
+  $('t-run').textContent = t.running;
+  $('t-up').textContent = t.pi_up || 'unknown';
+  $('t-ips').textContent = (t.ips || []).map(x => { const [n, ip] = x.split(' '); return n + ': http://' + ip + location.port.replace(/^(.)/, ':$1'); }).join(' · ') || 'No network address yet';
+  $('t-bank').textContent = t.bank_left ? t.bench_w.toFixed(1) + ' W, ' + t.bank_left + ' (estimate)' : 'no size set';
+  $('t-power').textContent = (t.power || 'unknown') + (t.cpu_c ? ', CPU ' + Math.round(t.cpu_c) + ' °C' : '');
+  $('p-load').textContent = p.load_w.toFixed(1) + ' W';
+  $('p-juice').textContent = Math.round(p.juice_wh) + ' Wh';
+  $('p-left').textContent = p.charge_w > 0 ? 'charging at ' + p.charge_w + ' W' : p.hours_left.toFixed(1) + ' h to the 15 % shutdown';
+  $('p-up').textContent = p.uplink;
+  $('p-parts').innerHTML = '';
+  for (const x of p.parts) { const r = document.createElement('tr'); r.innerHTML = '<td></td><td></td>'; r.cells[0].textContent = x.name; r.cells[1].textContent = x.w.toFixed(1) + ' W'; $('p-parts').appendChild(r); }
   toggle($('ign'), c.ign, 'Key: ' + (c.ign ? 'on' : 'off'));
   toggle($('chg'), c.chg, 'Charging: ' + (c.chg ? 'yes' : 'no'));
   toggle($('emerg'), c.emerg, 'Emergency mode: ' + (c.emerg ? 'on' : 'off'));
@@ -183,8 +248,24 @@ async function poll() {
   while (log.childElementCount > 400) log.firstChild.remove();
   if (stick) log.scrollTop = log.scrollHeight;
 }
+async function cam(force) {
+  let c;
+  try { c = await (await fetch(force ? 'api/cam/detect' : 'api/cam', force ? { method: 'POST' } : {})).json(); } catch (e) { return; }
+  const img = $('cam');
+  if (c.found && c.at) {
+    img.src = 'api/cam.jpg?t=' + c.at;
+    img.style.display = 'block';
+    $('cam-words').textContent = c.model + ', a picture every 2 s or so (each takes ' + (c.shot_ms / 1000).toFixed(1) + ' s)' + (c.err ? '. ' + c.err : '');
+  } else {
+    img.style.display = 'none';
+    $('cam-words').textContent = c.found ? c.model + ' found, taking the first picture...' : (c.err || 'No camera found.');
+  }
+}
+$('cam-detect').onclick = () => cam(true);
 poll();
+cam();
 setInterval(poll, 1000);
+setInterval(() => { if (!document.hidden) cam(); }, 2000);
 </script>
 </body>
 </html>

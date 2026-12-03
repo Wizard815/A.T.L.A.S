@@ -160,3 +160,91 @@ func TestBench_RefusesBadInput(t *testing.T) {
 		}
 	}
 }
+
+func TestBench_DemoHourIsRealistic(t *testing.T) {
+	c := &clock{t: time.Unix(1796212800, 0)}
+	b := newBench(&bytes.Buffer{}, true)
+	b.now = c.now
+	b.startDemo()
+	sawCamp, sawHighway, keyChanges := false, false, 0
+	lastIgn := b.car.Ign
+	minSOC, maxSOC := 100.0, 0.0
+	for i := 0; i < 1800; i++ { // 60 minutes in 2 s steps
+		c.t = c.t.Add(2 * time.Second)
+		for _, l := range b.step(2 * time.Second) {
+			if len(l) > 240 {
+				t.Fatalf("frame over 240 bytes: %s", l)
+			}
+		}
+		if b.car.Ign != lastIgn {
+			keyChanges++
+			lastIgn = b.car.Ign
+		}
+		pw := b.power()
+		if b.car.Camp {
+			sawCamp = true
+			if pw.LoadW < 12 || pw.LoadW > 20 {
+				t.Fatalf("camp draw %.1f W, want about 15", pw.LoadW)
+			}
+			if pw.HoursLeft < 3 || pw.HoursLeft > 8 {
+				t.Fatalf("camp hours left %.1f", pw.HoursLeft)
+			}
+		}
+		if b.car.Kph > 95 {
+			sawHighway = true
+		}
+		minSOC = min(minSOC, b.car.SOC)
+		maxSOC = max(maxSOC, b.car.SOC)
+	}
+	if !sawCamp || !sawHighway {
+		t.Fatalf("camp %v highway %v", sawCamp, sawHighway)
+	}
+	if keyChanges < 4 {
+		t.Fatalf("key changed %d times", keyChanges)
+	}
+	// 20 min of camp at ~15 W is ~5 Wh of 115: a few percent, not tens.
+	if minSOC < 70 || maxSOC > 100 {
+		t.Fatalf("The_Juice went %.1f to %.1f %%", minSOC, maxSOC)
+	}
+	if b.demo.Loops != 1 && b.demo.Min > 1 {
+		t.Fatalf("after an hour: loop %d minute %.1f", b.demo.Loops, b.demo.Min)
+	}
+	if s := b.screen(""); !strings.Contains(s, "ATLAS BENCH") || !strings.Contains(s, "Demo") {
+		t.Fatalf("screen:\n%s", s)
+	}
+}
+
+func TestBench_HandStopsDemo(t *testing.T) {
+	b := newBench(&bytes.Buffer{}, true)
+	b.startDemo()
+	b.act(Act{Do: "ping"})
+	if !b.demo.On {
+		t.Fatal("ping stopped the demo")
+	}
+	b.act(Act{Do: "ign", On: true})
+	if b.demo.On {
+		t.Fatal("the key didn't stop the demo")
+	}
+}
+
+func TestBench_ThrottledWords(t *testing.T) {
+	for in, want := range map[string]string{
+		"throttled=0x0":     "power good",
+		"throttled=0x50005": "undervoltage now: the power bank or cable can't keep up",
+		"throttled=0x50000": "undervoltage happened since boot (fine now)",
+	} {
+		if got := throttledWords(in); got != want {
+			t.Errorf("%s: %q", in, got)
+		}
+	}
+}
+
+func TestBench_ParseCameras(t *testing.T) {
+	out := "Available cameras\n-----------------\n0 : imx708_wide [4608x2592 10-bit RGGB] (/base/soc/i2c0mux/i2c@1/imx708@1a)\n"
+	if ok, m := parseCameras(out); !ok || m != "imx708_wide" {
+		t.Fatalf("%v %q", ok, m)
+	}
+	if ok, _ := parseCameras("No cameras available!\n"); ok {
+		t.Fatal("found a camera in 'No cameras available'")
+	}
+}

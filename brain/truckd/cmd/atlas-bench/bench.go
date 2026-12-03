@@ -36,6 +36,7 @@ type Car struct {
 	UpSecs   int      `json:"up"`
 	Emerg    bool     `json:"emerg"`
 	NeedSync bool     `json:"need_sync"`
+	Camp     bool     `json:"camp"` // camp lights and speaker on (the demo)
 }
 
 // Bridge is what the page knows about the ESP from its lines.
@@ -68,13 +69,24 @@ type bench struct {
 	tick int
 	now  func() time.Time
 	wmu  sync.Mutex
+
+	demo      Demo
+	demoStart time.Time
+	uplink    string
+	started   time.Time
+	host      hostInfo
+	flashing  bool
+	fl        *flasher
+	cam       *camera
 }
 
 func newBench(w io.Writer, fake bool) *bench {
 	return &bench{
-		w:   w,
-		now: time.Now,
-		br:  Bridge{Fake: fake},
+		w:       w,
+		now:     time.Now,
+		started: time.Now(),
+		uplink:  "home wifi",
+		br:      Bridge{Fake: fake},
 		car: Car{
 			ECT: 20, Fuel: 62, Volts: 12.6, SOC: 80, Drain: 1,
 			Lat: 44.9778, Lon: -93.2650, Hdg: 270,
@@ -132,6 +144,10 @@ func (b *bench) step(dt time.Duration) []string {
 	c := &b.car
 	sec := dt.Seconds()
 	b.tick++
+	var out []string
+	if b.demo.On {
+		out = b.demoStep()
+	}
 	c.UpSecs += int(sec)
 	if c.Ign {
 		// Speed eases toward the target, the engine warms up, fuel goes down.
@@ -143,7 +159,6 @@ func (b *bench) step(dt time.Duration) []string {
 		c.ECT += (92 - c.ECT) * math.Min(1, 0.02*sec)
 		c.Fuel = math.Max(0, c.Fuel-c.Kph*sec/3600*0.12)
 		c.Volts = 14.1
-		c.SOC = math.Min(100, c.SOC+0.05*sec) // the truck charges The_Juice
 		// Drive west-ish.
 		d := c.Kph * sec / 3600 / 111
 		c.Lon -= d
@@ -152,14 +167,13 @@ func (b *bench) step(dt time.Duration) []string {
 		c.Kph, c.RPM, c.Target = 0, 0, 0
 		c.ECT += (20 - c.ECT) * math.Min(1, 0.01*sec)
 		c.Volts = 12.6
-		if c.Chg {
-			c.SOC = math.Min(100, c.SOC+0.5*sec/60)
-		} else {
-			c.SOC = math.Max(0, c.SOC-c.Drain*sec/60)
-		}
+	}
+	if b.demo.On || c.Ign || c.Chg {
+		b.juice(dt) // real watts
+	} else {
+		c.SOC = math.Max(0, c.SOC-c.Drain*sec/60) // the bench's sped-up drain
 	}
 	ts := b.now().Unix()
-	var out []string
 	add := func(t string, f map[string]any) {
 		if s := b.atlas(t, f); s != "" {
 			out = append(out, s)
@@ -190,6 +204,15 @@ func (b *bench) step(dt time.Duration) []string {
 	return out
 }
 
+// hiFrame is the truck's hello with the key state. Called with b.mu held.
+func (b *bench) hiFrame(ts int64) string {
+	mode := "parked"
+	if b.car.Ign {
+		mode = "driving"
+	}
+	return b.atlas("hi", map[string]any{"from": "atlas-bench", "up": b.car.UpSecs, "ign": b01(b.car.Ign), "mode": mode, "ts": ts})
+}
+
 func b01(v bool) int {
 	if v {
 		return 1
@@ -200,9 +223,15 @@ func b01(v bool) int {
 func (b *bench) run(every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
+	n := 0
 	for range t.C {
 		for _, l := range b.step(every) {
 			b.send(l)
+		}
+		// The bridge only speaks when it has something to say: ping it
+		// every 20 s so the page knows it's there.
+		if n++; n%10 == 0 {
+			b.send(`{"m":"bridge","t":"ping"}`)
 		}
 	}
 }
@@ -295,6 +324,18 @@ func (b *bench) act(a Act) ([]string, error) {
 		return b.atlas("hi", map[string]any{"from": "atlas-bench", "up": c.UpSecs, "ign": b01(c.Ign), "mode": mode, "ts": ts})
 	}
 	switch a.Do {
+	case "ping", "fob", "raw", "alert", "demo", "need", "emerg":
+	default:
+		b.demo.On = false // a hand on the controls stops the demo
+	}
+	switch a.Do {
+	case "demo":
+		if a.On {
+			b.startDemo()
+		} else {
+			b.demo.On = false
+		}
+		return []string{hi()}, nil
 	case "ign":
 		c.Ign = a.On
 		if a.On {
@@ -389,6 +430,15 @@ func (b *bench) act(a Act) ([]string, error) {
 	return nil, nil
 }
 
+// startDemo starts the hour from the top. Called with b.mu held.
+func (b *bench) startDemo() {
+	b.car = newBench(nil, false).car
+	b.car.SOC = 82
+	b.demo = Demo{On: true}
+	b.demoStart = b.now()
+	b.br.OffWhy = ""
+}
+
 // scenario sets up a ready-made test. Called with b.mu held.
 func (b *bench) scenario(name string) ([]string, error) {
 	c := &b.car
@@ -417,14 +467,20 @@ func (b *bench) scenario(name string) ([]string, error) {
 }
 
 type state struct {
-	Car    Car    `json:"car"`
-	Bridge Bridge `json:"bridge"`
-	Log    []Line `json:"log"`
-	Now    int64  `json:"now"`
+	Car    Car       `json:"car"`
+	Bridge Bridge    `json:"bridge"`
+	Demo   Demo      `json:"demo"`
+	Power  Power     `json:"power"`
+	Bench  benchInfo `json:"bench"`
+	Log    []Line    `json:"log"`
+	Now    int64     `json:"now"`
 }
 
 func (b *bench) routes(page []byte) *http.ServeMux {
 	mux := http.NewServeMux()
+	if b.cam != nil {
+		b.cam.routes(mux)
+	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(page)
@@ -432,7 +488,7 @@ func (b *bench) routes(page []byte) *http.ServeMux {
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
 		after, _ := strconv.Atoi(r.URL.Query().Get("after"))
 		b.mu.Lock()
-		s := state{Car: b.car, Bridge: b.br, Now: b.now().UnixMilli()}
+		s := state{Car: b.car, Bridge: b.br, Demo: b.demo, Power: b.power(), Bench: b.benchInfo(), Now: b.now().UnixMilli()}
 		s.Car.Codes = append([]string{}, b.car.Codes...)
 		for _, l := range b.log {
 			if l.N > after {
@@ -446,6 +502,23 @@ func (b *bench) routes(page []byte) *http.ServeMux {
 		var a Act
 		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&a); err != nil {
 			writeJSON(w, 400, map[string]string{"error": "send JSON like {\"do\":\"ign\",\"on\":true}"})
+			return
+		}
+		if a.Do == "flash" {
+			b.mu.Lock()
+			fl, busy := b.fl, b.flashing
+			b.mu.Unlock()
+			switch {
+			case b.br.Fake:
+				writeJSON(w, 400, map[string]string{"error": "This is the pretend bridge: there's no ESP to flash. Restart without -fake."})
+			case fl == nil:
+				writeJSON(w, 400, map[string]string{"error": "No bridge firmware on this Pi (/opt/atlas/firmware/bridge-c3.bin). Use the Atlas bench image, or pass -firmware."})
+			case busy:
+				writeJSON(w, 409, map[string]string{"error": "Already flashing. Watch the log."})
+			default:
+				go b.flash(fl)
+				writeJSON(w, 200, map[string]string{"words": "flashing: watch the log"})
+			}
 			return
 		}
 		lines, err := b.act(a)

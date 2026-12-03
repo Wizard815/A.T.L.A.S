@@ -156,6 +156,30 @@ mod on channel 6 shows it. Over MQTT instead:
 `atlas-sim.sh mqtt atlas.local` (add `-u atlas -P <MQTT_PW>` to the
 `mosquitto_pub` line in the script).
 
+## Bench SD image: flash and go
+
+The quickest bench: an SD card image with everything below baked in. Flash
+`atlas-bench-pi3-arm64.img.xz` (from the A.T.L.A.S releases) with Raspberry
+Pi Imager ("Use custom") or balenaEtcher, put it in the Pi, plug in Ethernet
+and HDMI, power on. There is no login and nothing to set up.
+
+- The HDMI screen shows the page's address (`http://<Ethernet IP>`), a run
+  timer, the power bank estimate, the demo, The_Juice and what Lil_Guy said
+  last.
+- The page runs the hour-long demo trip by itself (it loops) and talks to the
+  C3 on the header pins.
+- **Flash Lil_Guy from the page:** hold BOOT on the C3, tap RST, let go of
+  BOOT, press Flash. The Pi writes the D.A.S.H bridge firmware over the same
+  TX/RX wires with esptool; no computer, no USB. A brand-new C3: hold BOOT
+  while it powers up instead.
+- **Camera:** a Pi camera on the CAMERA slot (blue tab toward the Ethernet
+  port; plug it in with the power off) shows on the page, a picture every
+  couple of seconds while the page is open.
+- SSH is off and the `pi` user is locked. `ATLAS-BENCH.txt` on the card's
+  boot partition says the same.
+
+Build it yourself: [bench-image/](bench-image/README.md).
+
 ## Bench page: a pretend truck
 
 `atlas-bench` runs on the Pi and pretends to be the truck. Its page sets the
