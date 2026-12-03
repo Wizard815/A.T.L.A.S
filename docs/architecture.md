@@ -28,7 +28,7 @@ The Pi 3B has four USB ports. The X852 takes one and gives back two through its 
 
 | Port or pins | What |
 | --- | --- |
-| USB 1 | Geekworm X850 V3.0 single mSATA board under the Pi: 64 GB mSATA, the NAS and boot disk. (The dual X852 was the earlier plan.) truckd deletes synced trip files oldest first when space drops below 20 % |
+| USB 1 | drive board under the Pi: X850 V3.0 (1 mSATA) or X852 V1.1 (2 mSATA). Slot 1: 64 GB mSATA, the NAS and boot disk truckd deletes synced trip files oldest first when space drops below 20 % |
 | USB 2 | Wi-Fi adapter with antenna (finds home) |
 | USB 3 | LTE modem HAT (GNSS too, read by gpsd from its NMEA port) |
 | USB 4 | Meshtastic radio |
@@ -39,13 +39,15 @@ Services on the Pi: `truckd` (Go), Mosquitto, gpsd, ModemManager + NetworkManage
 
 ## Powering the drive board
 
-Wizard picked a single-mSATA Geekworm X850 V3.0 style board (2026-12-03)
-instead of the dual X852. It mounts under the Pi and runs from the Pi's USB.
-Its micro-USB input powers only the drive, never the Pi.
+Two options; Wizard will buy one (2026-12-03). No micro-USB anywhere: the
+switched 5 V buck feeds the Pi's GPIO 5 V pins, and the drive board gets its
+power from the Pi ([power.md](power.md#final-wiring-with-the-agm-battery-2026-12-03)).
 
-- The switched 5 V buck feeds the Pi's GPIO 5 V pins ([power.md](power.md#final-wiring-with-the-agm-battery-2026-12-03)).
-- Leave the Pi's micro-USB empty. If the SSD ever needs more, feed the X850's
-  micro-USB from the same switched 5 V.
+- **X850 V3.0 (1 mSATA):** under the Pi on USB, powered over that USB. Its
+  micro-USB stays empty.
+- **X852 V1.1 (2 mSATA):** under the Pi on USB, with its 2-pin cable to the
+  Pi's GPIO 5 V (power flows Pi to X852). Its DC jack stays empty. Slot 2 is
+  for camera clips or a spare.
 
 ## LTE modem and truck hotspot
 

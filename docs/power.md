@@ -55,11 +55,17 @@ usable.
 
 ### Final wiring with the AGM battery (2026-12-03)
 
-Drive board: a Geekworm X850 V3.0 style single-mSATA board (Wizard's pick,
-2026-12-03), mounted under the Pi on USB. Its micro-USB input powers **only
-the drive** (optional, for big SSDs); it does not feed the Pi, because V3.0
-dropped the GPIO power cable. So the switched 5 V goes into the **Pi's 5 V
-pins**, and the board runs from the Pi's USB.
+**Power rule (Wizard, 2026-12-03): no micro-USB anywhere.** Power goes in only
+through the 5 V pins: the Pi's GPIO 5 V and Lil_Guy's 5V pin, each from a
+buck with a fuse off the AGM. Drive boards get their power from the Pi.
+
+| Drive board (pick one) | Drives | How it's powered |
+| --- | --- | --- |
+| Geekworm X850 V3.0 | 1 mSATA, under the Pi, on USB | from the Pi's USB; its micro-USB stays empty |
+| Geekworm X852 V1.1 | 2 mSATA, under the Pi, on USB with a hub | its 2-pin cable from the Pi's GPIO 5 V (power flows Pi to X852); its DC jack stays empty |
+
+Either way the boards turn off with the Pi, and with two SSDs (X852) budget
+about 1 W more.
 
 ```
 truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with ACC) ─┐
@@ -68,7 +74,7 @@ truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with
                                     10 A fuse ─ low-voltage disconnect (11.8 V) ─┤
                                                                                   ├─ always-on 5 V buck (Pololu D36V6F5) ─ Lil_Guy 5V pin
                                                                                   └─ 5 V 5 A buck with EN (Pololu D24V50F5) ─ Pi GPIO 5 V (pins 2/4) + GND (pin 6)
-                                                                                                                               └─ Pi USB ─ X850 ─ 64 GB mSATA
+                                                                                                                               └─ Pi ─ X850 (USB) or X852 (USB + 2-pin 5 V cable)
                                                      EN = Lil_Guy pin (power) OR ignition, through two diodes
 ```
 
@@ -84,9 +90,11 @@ truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with
   frame flow above).
 - **Feeding GPIO 5 V skips the Pi's input fuse:** keep the buck's 5 A limit
   and a 3 A fuse on its 12 V side, and set it to 5.1 V.
-- **Leave the Pi's own micro-USB empty.** If the SSD ever needs more, feed the
-  X850's micro-USB from the same switched 5 V, never from a second supply.
-- One 64 GB mSATA draws well under 1 A, inside what the Pi 3B+'s USB gives.
+- **No micro-USB:** the Pi's, the X850's and Lil_Guy's USB ports stay empty
+  (Lil_Guy's USB only for flashing on the bench, with its 5V wire off). The
+  X852's DC jack stays empty too.
+- One 64 GB mSATA draws well under 1 A; two on the X852 come from the same
+  5 A buck through the Pi's 5 V rail, which is why the buck is 5 A.
 - Draws: Lil_Guy about 5 mA (about 0.6 Wh a day, with Bluetooth listening);
   Big_Mama, SSD and LTE 3 to 7 W while on.
 
