@@ -12,6 +12,28 @@ everything. But each band can have one swap point and three antennas.
 
 Weather is a sensor, not a radio, so it needs no antenna.
 
+## Lil_Guy (XIAO ESP32C6)
+
+Lil_Guy has its own small antenna on the board **and** a U.FL socket, with an
+RF switch between them that its firmware flips. So it has both without a
+splitter:
+
+- **Cab (default):** the board antenna, for DASH, the mods and Zigbee sensors
+  inside the truck. Mount the box so that side faces plastic, not metal.
+- **Outside:** a short U.FL to RP-SMA pigtail to a socket on the box, then a
+  2.4 GHz antenna (3 to 5 dBi) at the rear window or camp mast. Low-loss cable
+  (LMR-200 or LMR-240) for anything over about 1 m. The dashboard's switch
+  picks it.
+
+Not on the roof: the metal roof sits between a roof antenna and everything in
+the cab and bed.
+
+Don't split one radio to two antennas: each side loses about half the power
+and they interfere. And bands can't share: Meshtastic (915 MHz), Wi-Fi and
+Lil_Guy (2.4 GHz) and LTE each need their own antenna. For one roof puck, buy a
+multi-lead antenna (2x LTE, GNSS, Wi-Fi, and a 915 MHz lead if you find one):
+one puck, a separate cable per radio.
+
 ## One swap point, three antennas (915 MHz)
 
 - **Roof:** an NMO mount on the roof (waterproof, the standard truck mount), its

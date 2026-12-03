@@ -27,7 +27,7 @@ Design plan: https://claude.ai/artifact/9NbqhnBu763WGw4LTWEkMh
 ## Layout
 
 ```
-docs/        start-here, editions, system-map, uplinks, dashboard, architecture, power, sync, protocol, api, share, remote-start, tilt, home-assistant, mods, security, antennas, lte-data, parts
+docs/        start-here, editions, mattermost, system-map, uplinks, dashboard, architecture, power, sync, protocol, api, share, remote-start, tilt, home-assistant, mods, security, antennas, lte-data, parts
 protocol/    message envelope schema (C header and Go types generated from it)
 brain/
   truckd/    Go service
@@ -42,6 +42,7 @@ home/        Overseer token, Home Assistant package, Unraid share, mesh gateway
 ## Connects to
 
 - **Overseer**: `POST /api/ingest?name=truck`, record ids `truck:<module>:<seq>`.
+- **Mattermost**: the `atlas` bot posts alerts to `~truck` and answers the owner's questions in a DM ([docs/mattermost.md](docs/mattermost.md)).
 - **Home Assistant**: MQTT bridge with discovery; car care and travel book package.
 - **Unraid**: trip and share files to the home copyparty (WebDAV) under `trips/<date>-<name>/`.
 - **D.A.S.H**: the Atlas mod, `dash/v1/atlas/<type>` (spec in D.A.S.H `docs/mods/atlas-protocol.md`).

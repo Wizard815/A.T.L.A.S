@@ -8,7 +8,7 @@ together, and it works on its own:
 | In the box | Does |
 | --- | --- |
 | **Big_Mama**: Raspberry Pi 3B+ | truckd, Truck Share (NAS), sync, LTE, the brains |
-| **Atlas carrier board** (a proto HAT on the Pi's header) | **Lil_Guy**, the always-on ESP32-C3 SuperMini bridge: fob, timer, clock, power switching; sensor connectors |
+| **Atlas carrier board** (a proto HAT on the Pi's header) | **Lil_Guy**, the always-on bridge ESP (Seeed XIAO ESP32C6, chosen 2026-12-03): fob, timer, clock, power switching; sensor connectors |
 | **The_Juice**: reserve battery + charger | keeps Lil_Guy always on, and Big_Mama running when the truck is off |
 | SSD (USB) | NAS, boot disk, logs, offline maps |
 | LTE modem (USB) | data and GPS |
@@ -31,9 +31,12 @@ A mod connects one of three ways:
    with the shared key, and Lil_Guy passes them to Big_Mama over UART. These
    keep working in limited mode while Big_Mama sleeps.
 
-Lil_Guy board: the ESP32-C3 SuperMini. Many batches have a weak antenna, so
-mount it at the box's edge near plastic, not behind metal, or use the SuperMini
-version with an IPEX antenna socket. Test a few and keep the best.
+Lil_Guy board: the Seeed XIAO ESP32C6. It has Wi-Fi 6 and ESP-NOW on 2.4 GHz,
+Bluetooth 5, Zigbee and Thread, a low-power core for the timer and ignition
+watch, and a board antenna plus a U.FL socket ([antennas.md](antennas.md)). It
+has 11 pins (D0 to D10); Lil_Guy needs 10. The pin table below is still the
+ESP32-C3 one and moves to the XIAO's pins when the firmware is ported. An
+ESP32-C3 SuperMini also works (weaker antenna, no Zigbee).
 
 ## What needs its own ESP, and what doesn't
 
