@@ -47,6 +47,7 @@ home/        Overseer token, Home Assistant package, Unraid share, mesh gateway
 - **Unraid**: trip and share files to the home copyparty (WebDAV) under `trips/<date>-<name>/`.
 - **D.A.S.H**: the Atlas mod, `dash/v1/atlas/<type>` (spec in D.A.S.H `docs/mods/atlas-protocol.md`).
 - **DASH phone app**: the Atlas mod is the phone app (owner tools, remote start with a confirm), built against [docs/api.md](docs/api.md). No separate Atlas app.
+- **[S.C.R.E.E.N](https://github.com/Wizard815/S.C.R.E.E.N)**: the in-dash touchscreen, on the same API and MQTT with its own owner key; its Ask FAITH tab uses `POST /api/ask`.
 - **FAITH**: can ask for a Yes on remote start when home.
 - **Any MCP client** (FAITH, Hermes, the phone's offline brain, Claude): `POST /mcp` with a read or owner token; every call is logged and synced to Overseer ([docs/agents.md](docs/agents.md)).
 

@@ -10,7 +10,7 @@ main box stays the same when you add one.
 | Cooler | food temperatures and lid open | planned |
 | Sentry cam | 24/7 driving camera, motion clips when parked | idea |
 | Camp cam | IR night camera on a magnet, pan and tilt, alerts to DASH | idea |
-| S.C.R.E.E.N | in-dash touchscreen, brother to DASH, voice later | idea |
+| [S.C.R.E.E.N](https://github.com/Wizard815/S.C.R.E.E.N) | in-dash touchscreen, brother to DASH, with Ask FAITH | own repo, design + first firmware |
 | Offline maps | your state's maps and trails on the SSD | planned |
 | Trail cams | front, under-body and rock cameras on DASH while crawling | planned |
 | Lights | light bar, ditch, rock and amber lights from DASH, with road-speed lock | planned |
@@ -81,23 +81,16 @@ bracket with two servos, in a small box with a magnetic base.
 
 ## S.C.R.E.E.N
 
-An ESP32-S3 touchscreen in the dash (for example a 4.3 or 7 inch ESP32-S3 RGB
-display, about $30 to $50), brother to DASH. Name ideas: "Sensors, Controls,
-Routes, Engine, Entertainment, Navigation", or "Smart Cab Readout for Every
-Expedition Need".
+System Control Readout for Engine, Environment and Navigation: an ESP32-S3
+touchscreen in the dash, brother to DASH. It now has its own repo,
+[Wizard815/S.C.R.E.E.N](https://github.com/Wizard815/S.C.R.E.E.N): tabs,
+the Ask FAITH tab, board options and firmware.
 
-- Shows sensors, OBD2 and codes, fob buttons, cooler, camera alerts, LTE data,
-  battery. It uses the same truckd API and owner token as the DASH device, and
-  can reuse DASH's `dash_core` library (Atlas, fob and alert parsing, plain C++).
-- **Voice:** the ESP32-S3 can be a voice satellite (mic + speaker, wake word on
-  the chip). Speech goes over LTE or home Wi-Fi to the Omi and Argos setup at home,
-  which has the real models.
-- **Offline brain:** with no internet, the owner's phone answers instead
-  (Gemma 4 E2B/E4B in Termux, started by the DASH app; truckd routes the
-  question, [api.md](api.md#offline-brain)). The Pi 3B runs no model.
-- A used Pi 4 (4 GB, about $35 to $45) could run whisper tiny, Piper text to
-  speech and a small model (about 1 to 1.5 B, a few words a second) without the
-  phone. It's a later add-on; the Pi 3B can't do it.
+- It uses this API with its own owner key (pair it like a phone), and MQTT
+  for live readings.
+- Ask FAITH goes through `POST /api/ask` ([api.md](api.md#offline-brain)):
+  FAITH at home, the owner's phone when offline. The Pi 3B runs no model.
+- A used Pi 4 as an in-truck brain is a later add-on.
 
 ## Offline maps
 

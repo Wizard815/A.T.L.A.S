@@ -206,7 +206,7 @@ before buying the box; a target that should fit:
 | Module | What | Chip | Status |
 | --- | --- | --- | --- |
 | DASH | the dash display and controls | Freenove ESP32 Display 4.0" | building |
-| S.C.R.E.E.N | bigger in-dash screen, voice | ESP32-S3 touchscreen | idea |
+| [S.C.R.E.E.N](https://github.com/Wizard815/S.C.R.E.E.N) | bigger in-dash screen, Ask FAITH, voice | ESP32-S3 touchscreen | own repo, design |
 | OBD2 (WiCAN) | only if not wired | ESP32-C3 (in the WiCAN) | optional |
 | Cooler | food temperatures, lid | ESP32-C3 | planned |
 | Sentry cam | 24/7 driving, motion parked | Pi Zero 2 W | idea |
