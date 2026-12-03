@@ -74,6 +74,14 @@ svg[role="img"] { display: block; max-height: 260px; }
 .stack > * + * { margin-top: 12px; }
 .inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
 .inline > div { flex: 1 1 140px; }
+.hours { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.hours div { padding: 8px 2px; border-radius: 10px; background: var(--bg); }
+.hours strong { display: block; font-size: 18px; }
+@media (max-width: 520px) { .hours { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.qr { display: flex; gap: 16px; flex-wrap: wrap; }
+.qr figure { margin: 0; text-align: center; }
+.qr img { width: 180px; height: 180px; image-rendering: pixelated; background: #fff; padding: 8px; border-radius: 8px; }
+.qr figcaption { font-size: 14px; color: var(--muted); margin-top: 4px; }
 @media (max-width: 520px) { .big { font-size: 24px; } td, th { padding: 8px 4px; } }
 </style>
 </head>
@@ -92,7 +100,7 @@ svg[role="img"] { display: block; max-height: 260px; }
 <script>
 "use strict";
 const PAGES = [
-  ["status", "Status"], ["links", "Links"], ["mods", "Mods"], ["power", "Power"],
+  ["status", "Status"], ["weather", "Weather"], ["share", "Truck Share"], ["links", "Links"], ["mods", "Mods"], ["power", "Power"],
   ["lte", "4G data"], ["wifi", "Wi-Fi"], ["brain", "Brain"], ["logs", "Logs and tools"],
 ];
 const KEY = "atlas-owner";
@@ -172,6 +180,52 @@ function ownerBox(s) {
   <form id="keyform" class="inline"><div><label for="key">Owner key</label><input id="key" type="password" autocomplete="off" style="width:100%"></div><button class="act primary" type="submit">Unlock</button></form></div>`;
 }
 function needOwner() { return `<div class="card"><p class="empty">This page is for the owner. Unlock it on the Status page.</p></div>`; }
+
+function deg(c) { return c == null ? "n/a" : `${Math.round(c)} °C`; }
+function hourOf(t) { return new Date(t * 1000).toLocaleTimeString([], { hour: "numeric" }); }
+function pWeather(s) {
+  const w = s.weather;
+  if (!w) return `<div class="card"><p class="empty">No weather yet. The outside probe and a forecast show up here once Atlas has them.</p></div>`;
+  let o = `<div class="grid">`;
+  o += `<div class="card"><h2>Outside now</h2><div class="big">${deg(w.outside_c ?? (w.hours?.[0]?.c))}</div><div class="sub">${h(w.now || "")}${w.outside_c == null && w.hours?.length ? " · from the forecast (no outside probe)" : ""}</div></div>`;
+  o += `<div class="card"><h2>Tonight's low</h2><div class="big ${w.low_c != null && w.low_c <= 0 ? "warn" : ""}">${deg(w.low_c)}</div><div class="sub">${w.low_at ? "around " + hourOf(w.low_at) : ""}${w.low_c != null && w.low_c <= 1 ? " · freezing: bring water inside" : ""}</div></div>`;
+  o += `<div class="card"><h2>Air</h2>
+    <div class="row"><span>Pressure</span><span>${w.hpa != null ? Math.round(w.hpa) + " hPa" : "n/a"}${w.trend ? ` · ${h(w.trend)}` : ""}</span></div>
+    <div class="row"><span>Humidity</span><span>${w.rh != null ? Math.round(w.rh) + " %" : "n/a"}</span></div>
+    <div class="row"><span>In the box</span><span>${deg(w.cab_c)}</span></div></div>`;
+  o += `</div>`;
+  if (w.hours?.length) o += `<div class="card" style="margin-top:12px"><h2>Next ${w.hours.length} hours</h2><div class="hours">${w.hours.map((x) =>
+    `<div><span class="sub">${hourOf(x.at)}</span><strong>${Math.round(x.c)}°</strong><span class="sub">${h(x.txt)}${x.rain ? `<br>${x.rain} % rain` : ""}</span></div>`).join("")}</div></div>`;
+  if (w.days?.length) o += `<div class="card" style="margin-top:12px"><h2>Next ${w.days.length} days</h2><table><thead><tr><th>Day</th><th>Sky</th><th>High / low</th><th>Rain</th><th>Sun</th></tr></thead><tbody>${w.days.map((d) =>
+    `<tr><td><strong>${new Date(d.date + "T12:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</strong></td><td>${h(d.txt)}</td><td>${Math.round(d.hi)}° / ${Math.round(d.lo)}°</td><td>${d.rain} %</td><td class="sub">${h(d.sunrise || "")}${d.sunset ? " to " + h(d.sunset) : ""}</td></tr>`).join("")}</tbody></table></div>`;
+  const age = w.fetched ? ago(w.fetched) : "";
+  o += `<p class="sub" style="margin-top:12px">${w.kept ? `${pill("No signal", "off")} Showing the forecast kept from ${age}. ` : w.fetched ? `Forecast from ${age}${w.place ? " near " + h(w.place) : ""}. ` : "No forecast yet: it comes with the first internet link. "}The temperature now and pressure come from Atlas's own sensors.</p>`;
+  return o;
+}
+
+function pShare(s) {
+  if (!s.owner) return needOwner();
+  const sh = s.share;
+  if (!sh) return `<div class="card"><p class="empty">Truck Share isn't reported yet.</p></div>`;
+  const usedP = sh.total_gb ? sh.used_gb / sh.total_gb * 100 : 0;
+  const until = sh.guest_until && sh.guest_until > s.status.now ? `until ${new Date(sh.guest_until * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "until you turn it off";
+  let o = `<div class="grid">`;
+  o += `<div class="card"><h2>Truck Share</h2><div class="row" style="padding-top:0"><span class="big" style="font-size:22px">copyparty</span>${pill(sh.state === "running" ? "Running" : sh.state === "stopped" ? "Stopped" : "Not installed", sh.state === "running" ? "ok" : sh.state === "stopped" ? "bad" : "off")}</div>
+    <div class="sub">${sh.state === "running" ? `Open <a href="${h(sh.url)}">${h(sh.url)}</a> to browse, upload or manage files.` : "Guests can't reach the share while it's stopped. Restart truckd from Logs and tools."}</div></div>`;
+  o += `<div class="card"><h2>Space</h2><div class="big">${sh.free_gb.toFixed(1)} GB free</div>
+    <div class="meter ${usedP >= 90 ? "bad" : usedP >= 80 ? "warn" : ""}" role="meter" aria-valuemin="0" aria-valuemax="${sh.total_gb.toFixed(1)}" aria-valuenow="${sh.used_gb.toFixed(1)}" aria-label="Share disk used"><span style="width:${Math.min(100, usedP)}%"></span></div>
+    <div class="sub">${sh.used_gb.toFixed(1)} of ${sh.total_gb.toFixed(1)} GB used. Below 20 % free, files already at home are cleared oldest first.</div></div>`;
+  o += `<div class="card"><h2>Waiting for home</h2><div class="big">${sh.wait_files} files</div><div class="sub">${sh.wait_gb.toFixed(2)} GB${sh.wait_via ? ` · go up on ${h(sh.wait_via)}` : ""}${sh.last_sync ? ` · last sync ${ago(sh.last_sync)}` : ""}</div></div>`;
+  o += `</div>`;
+  o += `<div class="card" style="margin-top:12px"><h2>Guest share</h2>
+    <div class="row" style="padding-top:0"><span>Guests can join<div class="sub">${sh.guest_on ? `On ${until} · ${sh.guests} on now` : "Off: only the owner and DASH reach the share"}</div></span>${sw("sw-guest-share", sh.guest_on, "Guest share", "guest_share")}</div>
+    ${sh.guest_on ? "" : `<div class="inline" style="margin-top:8px"><div><label for="gmins">Turn on for</label><select id="gmins" style="width:100%"><option value="60">1 hour</option><option value="180" selected>3 hours</option><option value="720">12 hours</option><option value="0">Until I turn it off</option></select></div></div>`}
+    ${sh.guest_on && (sh.join_qr || sh.page_qr) ? `<div class="qr" style="margin-top:12px">${sh.join_qr ? `<figure><img src="${sh.join_qr}" alt="QR code to join the truck Wi-Fi"><figcaption>1. Join the Wi-Fi</figcaption></figure>` : ""}${sh.page_qr ? `<figure><img src="${sh.page_qr}" alt="QR code to open Truck Share"><figcaption>2. Open the share</figcaption></figure>` : ""}</div>
+    <p class="sub">Guests can look, play and add files. They can't delete anything, and /private stays hidden.</p>` : ""}</div>`;
+  if (sh.folders?.length) o += `<div class="card" style="margin-top:12px"><h2>Folders</h2><table><thead><tr><th>Folder</th><th>Who</th><th>Files</th><th>Size</th><th>Newest</th></tr></thead><tbody>${sh.folders.map((f) =>
+    `<tr><td><strong>${h(f.name)}</strong></td><td class="sub">${h(f.who)}</td><td>${f.files}</td><td>${f.gb >= 1 ? f.gb.toFixed(1) + " GB" : Math.round(f.gb * 1000) + " MB"}</td><td class="sub">${f.newest ? ago(f.newest) : ""}</td></tr>`).join("")}</tbody></table></div>`;
+  return o;
+}
 
 function pLinks(s) {
   if (!s.owner) return needOwner();
@@ -312,14 +366,14 @@ function pLogs(s) {
     <div class="card" style="margin-top:12px"><h2>Log (newest last)</h2><pre>${h((s.logs || []).join("\n")) || "Nothing logged yet."}</pre></div>`;
 }
 
-const RENDER = { status: pStatus, links: pLinks, mods: pMods, power: pPower, lte: pLTE, wifi: pWiFi, brain: pBrain, logs: pLogs };
+const RENDER = { status: pStatus, weather: pWeather, share: pShare, links: pLinks, mods: pMods, power: pPower, lte: pLTE, wifi: pWiFi, brain: pBrain, logs: pLogs };
 
 function render() {
   if (!snap) return;
   const pages = $("pages");
   const active = document.activeElement?.id;
   // Don't redraw a page while someone is typing in it.
-  if (active && ["key", "cap", "day", "pass", "pass2", "ant"].includes(active)) return;
+  if (active && ["key", "cap", "day", "pass", "pass2", "ant", "gmins"].includes(active)) return;
   pages.innerHTML = `<section aria-label="${PAGES.find((p) => p[0] === page)[1]}">${RENDER[page](snap)}</section>`;
   wire();
   if (active && $(active)) $(active).focus();
@@ -332,7 +386,9 @@ function wire() {
   if (fg) fg.onclick = () => { setToken(""); refresh(true); };
   document.querySelectorAll(".switch[data-act]").forEach((b) => b.onclick = () => {
     const on = b.getAttribute("aria-checked") !== "true";
-    act({ do: b.dataset.act, on }, on ? "Switched on" : "Switched off");
+    const body = { do: b.dataset.act, on };
+    if (b.dataset.act === "guest_share" && on) body.minutes = parseInt($("gmins")?.value || "180", 10);
+    act(body, b.dataset.act === "guest_share" ? (on ? "Guest share on. Show them the QR codes" : "Guest share off") : on ? "Switched on" : "Switched off");
   });
   document.querySelectorAll("button[data-do]").forEach((b) => b.onclick = () => {
     if (b.dataset.confirm && !confirmInline(b)) return;

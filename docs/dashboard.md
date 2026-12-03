@@ -5,6 +5,8 @@ A simple web page served by truckd for checking and debugging Atlas, at
 
 | Page | Shows | Owner can |
 | --- | --- | --- |
+| Weather | outside now (probe), tonight's low, pressure trend, humidity, the next 8 hours and 3 days; the last forecast is kept for when there's no signal. Public, like Status |
+| Truck Share | copyparty running or not, space, each folder (who can do what, files, size, newest), what's waiting to go home, guest share on/off for 1, 3 or 12 hours with the two QR codes (join the Wi-Fi, open the share) |
 | Status | uptime, which supply is running it, internet, sync, 4G data used, Pi temperature, disk space | unlock with the owner key |
 | Links | every device Atlas talks to, how (truck Wi-Fi, ESP-NOW via the bridge, UART, USB, Bluetooth), its state and when it was last heard | |
 | Mods | each installed mod, on or off, its last line and any warning | |
@@ -62,3 +64,17 @@ What goes wrong:
   on the truck Wi-Fi.
 - The dashboard is off while the Pi is off. A parked truck shows its last
   state in Home Assistant instead.
+
+## Weather
+
+`internal/weather` reads the outside probe and the BME280, and fetches a
+3-day forecast from Open-Meteo (free, no key, about 6 KB) whenever there's a
+link: every 3 hours, and right after the truck gets online. The position is
+rounded to about 10 km before it leaves the truck. The forecast is saved on
+the SSD, so with no signal the page shows the kept one and says how old it is.
+It also sends DASH the `wx` frame (`c`, `rh`, `hpa`, `txt`, `hi`, `lo`): the
+temperature from the outside probe, the words and today's high and low from
+the forecast while it's under 2 days old.
+
+To try the pages without a truck: `cd brain/truckd && go run ./cmd/atlas-dashboard-demo`
+(owner key `demo-owner-key`).

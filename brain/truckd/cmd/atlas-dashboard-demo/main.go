@@ -33,11 +33,13 @@ func main() {
 }
 
 type demo struct {
-	mu    sync.Mutex
-	start time.Time
-	lte   dashboard.LTE
-	wifi  dashboard.WiFi
-	logs  []string
+	mu         sync.Mutex
+	start      time.Time
+	lte        dashboard.LTE
+	wifi       dashboard.WiFi
+	guestOn    bool
+	guestUntil int64
+	logs       []string
 }
 
 func ip(i int) *int { return &i }
@@ -166,10 +168,64 @@ func (d *demo) snapshot() dashboard.Snapshot {
 		Graph: graph,
 		Brain: &dashboard.Brain{Answering: "phone", Phone: "Pixel 8", Model: "gemma-4-E4B (phone)", PhoneSeen: n - 8,
 			Home: "reachable over 4G", Cloud: "off", Recent: []string{"DASH: engine temp? (phone, 4 s)", "S.C.R.E.E.N: how far to camp? (phone, 6 s)", "voice: is the cooler cold? (phone, 9 s)"}},
-		LTE:  &lte,
-		WiFi: &wifi,
-		Logs: d.logs,
+		LTE:     &lte,
+		WiFi:    &wifi,
+		Logs:    d.logs,
+		Weather: demoWeather(now),
+		Share:   d.share(now),
 	}
+}
+
+func fp(v float64) *float64 { return &v }
+
+func demoWeather(now time.Time) *dashboard.Weather {
+	w := &dashboard.Weather{OutsideC: fp(-3.4), CabC: fp(6.1), RH: fp(78), HPa: fp(1008.2), Trend: "falling: weather coming",
+		Now: "Light snow", Fetched: now.Add(-95 * time.Minute).Unix(), Place: "Pigeon River camp"}
+	base := now.Truncate(time.Hour)
+	low, lowAt := 99.0, int64(0)
+	for i := 0; i < 8; i++ {
+		t := base.Add(time.Duration(i) * time.Hour)
+		c := -3.4 - 0.6*float64(i)
+		txt := "Light snow"
+		if i > 4 {
+			txt = "Cloudy"
+		}
+		w.Hours = append(w.Hours, dashboard.WxHour{At: t.Unix(), C: c, Rain: 70 - 8*i, Txt: txt})
+	}
+	for _, x := range w.Hours {
+		if x.C < low {
+			low, lowAt = x.C, x.At
+		}
+	}
+	w.LowC, w.LowAt = fp(math.Round(low*10)/10), lowAt
+	days := []struct {
+		hi, lo float64
+		rain   int
+		txt    string
+	}{{-1, -9, 70, "Snow"}, {2, -6, 20, "Partly cloudy"}, {4, -4, 10, "Clear"}}
+	for i, d := range days {
+		w.Days = append(w.Days, dashboard.WxDay{Date: now.AddDate(0, 0, i).Format("2006-01-02"), Hi: d.hi, Lo: d.lo, Rain: d.rain, Txt: d.txt, Sunrise: "07:41", Sunset: "17:01"})
+	}
+	return w
+}
+
+func (d *demo) share(now time.Time) *dashboard.Share {
+	n := now.Unix()
+	sh := &dashboard.Share{State: "running", URL: "http://atlas.local:3923", UsedGB: 21.4, FreeGB: 36.9, TotalGB: 58.3,
+		WaitFiles: 148, WaitGB: 3.2, WaitVia: "home Wi-Fi", LastSync: n - 4*86400, GuestOn: d.guestOn, GuestUntil: d.guestUntil, Guests: 0,
+		Folders: []dashboard.Folder{
+			{Name: "/", Who: "guests read", Files: 412, GB: 9.8, Newest: n - 3600},
+			{Name: "/drop", Who: "guests add", Files: 37, GB: 1.6, Newest: n - 900},
+			{Name: "/dash", Who: "DASH adds, guests read", Files: 22, GB: 0.4, Newest: n - 7200},
+			{Name: "/music", Who: "guests read", Files: 860, GB: 6.1, Newest: n - 30*86400},
+			{Name: "/private", Who: "owner only (hidden)", Files: 95, GB: 3.5, Newest: n - 86400},
+		}}
+	if d.guestOn {
+		sh.Guests = 3
+		sh.JoinQR = dashboard.QR("WIFI:T:WPA;S:Truck-Share;P:demo-pass-123;;")
+		sh.PageQR = dashboard.QR("http://192.168.4.1:3923/")
+	}
+	return sh
 }
 
 func (d *demo) act(a dashboard.Action) error {
@@ -201,6 +257,11 @@ func (d *demo) act(a dashboard.Action) error {
 		d.wifi.ShownUntil = time.Now().Add(time.Duration(a.Minutes) * time.Minute).Unix()
 	case "wifi_pass":
 		d.wifi.PasswordSet = true
+	case "guest_share":
+		d.guestOn, d.guestUntil = on, 0
+		if on && a.Minutes > 0 {
+			d.guestUntil = time.Now().Add(time.Duration(a.Minutes) * time.Minute).Unix()
+		}
 	}
 	d.limits()
 	d.logs = append(d.logs, time.Now().Format("15:04:05")+" owner: "+a.Do)

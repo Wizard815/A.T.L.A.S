@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,11 +16,13 @@ func fixture(acts *[]Action) http.Handler {
 	return Handler(Options{
 		Snapshot: func() Snapshot {
 			return Snapshot{
-				Status: Status{Name: "Atlas", LTEUsed: 6.4, LTECap: 10},
-				Links:  []Link{{Name: "DASH", Via: "truck Wi-Fi", State: "up"}},
-				LTE:    &LTE{Present: true, CapGB: 10, Antennas: []string{"roof", "camp mast"}},
-				WiFi:   &WiFi{SSID: "Atlas", Hidden: true, PasswordSet: true},
-				Logs:   []string{"secret log line"},
+				Status:  Status{Name: "Atlas", LTEUsed: 6.4, LTECap: 10},
+				Links:   []Link{{Name: "DASH", Via: "truck Wi-Fi", State: "up"}},
+				LTE:     &LTE{Present: true, CapGB: 10, Antennas: []string{"roof", "camp mast"}},
+				WiFi:    &WiFi{SSID: "Atlas", Hidden: true, PasswordSet: true},
+				Logs:    []string{"secret log line"},
+				Weather: &Weather{Now: "Snow", Kept: true},
+				Share:   &Share{State: "running", Folders: []Folder{{Name: "/private"}}},
 			}
 		},
 		Owner: BearerOwner(func(t string) bool { return t == "good" }),
@@ -162,5 +166,55 @@ func TestDashboard_BarsAndTiers(t *testing.T) {
 		if got := Tier(c.used, c.cap); got != c.want {
 			t.Errorf("Tier(%v, %v) = %d, want %d", c.used, c.cap, got, c.want)
 		}
+	}
+}
+
+func TestDashboard_WeatherIsPublicShareIsNot(t *testing.T) {
+	h := fixture(&[]Action{})
+	body := get(h, "/api/dashboard", "").Body.String()
+	if !strings.Contains(body, `"now":"Snow"`) {
+		t.Errorf("stranger should see weather: %s", body)
+	}
+	if strings.Contains(body, "/private") || strings.Contains(body, `"share"`) {
+		t.Errorf("stranger saw Truck Share: %s", body)
+	}
+	if body := get(h, "/api/dashboard", "good").Body.String(); !strings.Contains(body, "/private") {
+		t.Errorf("owner should see Truck Share: %s", body)
+	}
+}
+
+func TestDashboard_GuestShareChecks(t *testing.T) {
+	var acts []Action
+	h := fixture(&acts)
+	if w := post(h, `{"do":"guest_share","on":true,"minutes":180}`, "good"); w.Code != 200 {
+		t.Errorf("3 h guest share: %d %s", w.Code, w.Body)
+	}
+	if w := post(h, `{"do":"guest_share","on":true,"minutes":900}`, "good"); w.Code != 400 || !strings.Contains(w.Body.String(), "12 hours") {
+		t.Errorf("900 min: %d %s", w.Code, w.Body)
+	}
+	if w := post(h, `{"do":"guest_share"}`, "good"); w.Code != 400 {
+		t.Errorf("no on: %d", w.Code)
+	}
+	if len(acts) != 1 || acts[0].Minutes != 180 {
+		t.Errorf("acts = %+v", acts)
+	}
+}
+
+func TestDashboard_QRAndFolders(t *testing.T) {
+	if q := QR("WIFI:T:WPA;S:Truck-Share;P:x;;"); !strings.HasPrefix(q, "data:image/png;base64,") || len(q) < 200 {
+		t.Errorf("qr = %.40s", q)
+	}
+	root := t.TempDir()
+	for _, f := range []string{"drop/a.jpg", "drop/b/c.mp4", "private/x.txt"} {
+		p := filepath.Join(root, f)
+		_ = os.MkdirAll(filepath.Dir(p), 0o755)
+		_ = os.WriteFile(p, make([]byte, 1000), 0o644)
+	}
+	fs := FolderStats(root, map[string]string{"drop": "guests add", "private": "owner only", "music": "guests read"})
+	if len(fs) != 3 || fs[0].Name != "/drop" || fs[0].Files != 2 || fs[1].Files != 0 || fs[2].Files != 1 {
+		t.Errorf("folders = %+v", fs)
+	}
+	if used, free, total, err := Disk(root); err != nil || total <= 0 || free < 0 || used < 0 {
+		t.Errorf("disk = %v %v %v %v", used, free, total, err)
 	}
 }

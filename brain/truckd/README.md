@@ -12,6 +12,8 @@ The Go service on the Pi. See [docs/architecture.md](../../docs/architecture.md)
 | `internal/dashboard` | the page at `http://atlas.local`: status for anyone, links, mods, power, 4G data and controls, Wi-Fi, brain and logs for the owner ([docs/dashboard.md](../../docs/dashboard.md)); `cmd/atlas-dashboard-demo` runs it with made-up data | written, tested |
 | `internal/water` | water tanks: scale or strips, tare, days left, `water` frame | written, tested |
 | `internal/power` `Energy` | battery maths for assistants (W × h → % of a battery) | written, tested |
+| `internal/weather` | sensors + Open-Meteo forecast, kept on disk, `wx` frame | written, tested |
+| `internal/dashboard` | the web dashboard, including Weather and Truck Share pages | written, tested |
 | `internal/frame` | dash-mod v1 encoding (240-byte limit) | written |
 
 ```sh

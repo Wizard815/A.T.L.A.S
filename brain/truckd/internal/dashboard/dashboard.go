@@ -74,7 +74,10 @@ type Snapshot struct {
 	LTE    *LTE     `json:"lte,omitempty"`
 	WiFi   *WiFi    `json:"wifi,omitempty"`
 	Logs   []string `json:"logs,omitempty"`
-	Owner  bool     `json:"owner"`
+	// Weather is public, like Status. Share is the owner's.
+	Weather *Weather `json:"weather,omitempty"`
+	Share   *Share   `json:"share,omitempty"`
+	Owner   bool     `json:"owner"`
 }
 
 // LTE is the 4G modem and its monthly data (docs/lte-data.md).
@@ -178,11 +181,12 @@ type Action struct {
 //	wifi_hidden  on            hide the network name
 //	wifi_show    minutes       show the name for 1 to 60 minutes, then hide it again
 //	wifi_pass    password      8 to 63 printable ASCII characters (WPA2)
+//	guest_share  on, minutes   Truck Share guest mode; minutes 0 = until turned off, at most 720
 //	sync_now, restart         no fields
 var actions = map[string]bool{
 	"lte": true, "lte_cap": true, "hotspot": true, "guests_net": true, "antenna": true,
 	"diversity": true, "wifi_hidden": true, "wifi_show": true, "wifi_pass": true,
-	"sync_now": true, "restart": true,
+	"sync_now": true, "restart": true, "guest_share": true,
 }
 
 // ErrBadAction is returned for an action the page shouldn't send.
@@ -198,6 +202,13 @@ func (a Action) Check(antennas []string) error {
 	case "lte", "hotspot", "guests_net", "diversity", "wifi_hidden":
 		if a.On == nil {
 			return bad("say on or off")
+		}
+	case "guest_share":
+		if a.On == nil {
+			return bad("say on or off")
+		}
+		if a.Minutes < 0 || a.Minutes > 720 {
+			return bad("share for up to 12 hours, or 0 for until you turn it off")
 		}
 	case "lte_cap":
 		if a.CapGB == nil || *a.CapGB < 0.1 || *a.CapGB > 1000 {
@@ -250,7 +261,7 @@ func Handler(o Options) http.Handler {
 		s.Status.Now = o.Now().Unix()
 		owner := o.Owner != nil && o.Owner(r)
 		if !owner {
-			s = Snapshot{Status: s.Status}
+			s = Snapshot{Status: s.Status, Weather: s.Weather}
 		}
 		s.Owner = owner
 		w.Header().Set("Content-Type", "application/json")
