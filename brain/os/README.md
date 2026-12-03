@@ -78,7 +78,7 @@ On the computer (Windows, macOS or Linux):
    ```sh
    git clone https://github.com/Wizard815/D.A.S.H.git
    cd D.A.S.H
-   git checkout claude/project-thread-mk9wj5   # until the bridge is on main
+   git checkout claude/project-thread-cysk63   # D.A.S.H PR #2, until the bridge is on main
    cd bridge
    cp include/bridge_config.example.h include/bridge_config.h
    ```
@@ -121,6 +121,20 @@ supply instead of the Pi.
 
 The power line (ESP32 25, C3 pin 4) drives the 5 V buck's enable once the
 reserve battery and buck are in ([docs/system-map.md](../../docs/system-map.md#power-lowest-draw)).
+
+### Bench demo without the fob
+
+All the `BRIDGE_HAS_*` switches start at 0, so only the 4 wires above are
+needed. To see fob presses, set `BRIDGE_HAS_FOB 1` and put an LED with a
+330 Ω resistor from each fob pin to GND (C3: 5 lock, 6 unlock, 7 start;
+classic ESP32: 18, 19, 23). A press lights it for about half a second. Leave
+the power line (C3 4) unwired on the bench.
+
+**Pi on a USB power bank:** a Pi 3B+ wants 5 V 2.5 A. Most 5000 mAh banks give
+2 A to 2.4 A, which is fine with nothing on its USB ports. `vcgencmd
+get_throttled` should say `0x0`; `0x50005` means the bank sags (undervoltage).
+Expect about 5 to 6 hours. Some banks switch off below about 100 mA, so they
+can drop a Pi that's shut down but still plugged in.
 
 ## 5. Test the link
 
