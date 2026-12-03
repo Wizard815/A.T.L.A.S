@@ -55,10 +55,11 @@ usable.
 
 ### Final wiring with the AGM battery (2026-12-03)
 
-The X852's 5 V DC jack (rated 4 A) feeds the whole Pi stack: the jack powers
-the X852, and its 2-pin cable feeds the Pi's 5 V pins. Lil_Guy and Big_Mama
-each get their own feed from the battery, so the ESP keeps running when the
-Pi is off.
+Drive board: a Geekworm X850 V3.0 style single-mSATA board (Wizard's pick,
+2026-12-03), mounted under the Pi on USB. Its micro-USB input powers **only
+the drive** (optional, for big SSDs); it does not feed the Pi, because V3.0
+dropped the GPIO power cable. So the switched 5 V goes into the **Pi's 5 V
+pins**, and the board runs from the Pi's USB.
 
 ```
 truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with ACC) ─┐
@@ -66,7 +67,8 @@ truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with
                                                                                   │
                                     10 A fuse ─ low-voltage disconnect (11.8 V) ─┤
                                                                                   ├─ always-on 5 V buck (Pololu D36V6F5) ─ Lil_Guy 5V pin
-                                                                                  └─ 5 V 5 A buck with EN (Pololu D24V50F5) ─ X852 DC jack ─ 2-pin cable ─ Pi 5 V
+                                                                                  └─ 5 V 5 A buck with EN (Pololu D24V50F5) ─ Pi GPIO 5 V (pins 2/4) + GND (pin 6)
+                                                                                                                               └─ Pi USB ─ X850 ─ 64 GB mSATA
                                                      EN = Lil_Guy pin (power) OR ignition, through two diodes
 ```
 
@@ -80,7 +82,11 @@ truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with
 - **The Pi can't be its own switch:** once it's off it can't turn itself back
   on. Only the always-on ESP can. The Pi asks to be turned off (the UART `off`
   frame flow above).
-- **Never power the Pi from micro-USB as well** as the DC jack.
+- **Feeding GPIO 5 V skips the Pi's input fuse:** keep the buck's 5 A limit
+  and a 3 A fuse on its 12 V side, and set it to 5.1 V.
+- **Leave the Pi's own micro-USB empty.** If the SSD ever needs more, feed the
+  X850's micro-USB from the same switched 5 V, never from a second supply.
+- One 64 GB mSATA draws well under 1 A, inside what the Pi 3B+'s USB gives.
 - Draws: Lil_Guy about 5 mA (about 0.6 Wh a day, with Bluetooth listening);
   Big_Mama, SSD and LTE 3 to 7 W while on.
 
