@@ -29,6 +29,10 @@ type Reading struct {
 	HouseName  string
 	ReserveV   float64
 	ReserveSoC float64 // percent
+
+	// Emergency mode, for the frame: on, and hours left at its duty cycle.
+	Emergency      bool
+	EmergencyHours float64
 }
 
 // Limits for picking and warnings.
@@ -110,6 +114,11 @@ func (l Limits) Frame(r Reading) (string, error) {
 	}
 	if r.Running {
 		f.Run = 1
+	}
+	if r.Emergency {
+		f.Em = 1
+		h := int(math.Round(r.EmergencyHours))
+		f.EH = &h
 	}
 	if r.HouseV > 1 {
 		v := round1(r.HouseV)

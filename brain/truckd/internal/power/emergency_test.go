@@ -1,6 +1,7 @@
 package power
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -39,5 +40,19 @@ func TestPower_EmergencyHours(t *testing.T) {
 	e.CheckEvery = time.Duration(0)
 	if e.HoursAt(15, 115, 4, 0.03) != 0 {
 		t.Error("zero cycle should give 0")
+	}
+}
+
+func TestPower_FrameEmergency(t *testing.T) {
+	f, err := DefaultLimits.Frame(Reading{HouseSoC: -1, ReserveSoC: 9, Emergency: true, EmergencyHours: 14.4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(f, `"em":1,"eh":14`) {
+		t.Errorf("frame = %s", f)
+	}
+	g, _ := DefaultLimits.Frame(Reading{HouseSoC: -1, ReserveSoC: 90})
+	if strings.Contains(g, `"em"`) {
+		t.Errorf("em when off: %s", g)
 	}
 }
