@@ -7,9 +7,9 @@ together, and it works on its own:
 
 | In the box | Does |
 | --- | --- |
-| Raspberry Pi 3B+ | truckd, Truck Share (NAS), sync, LTE, the brains |
-| **Atlas carrier board** (a proto HAT on the Pi's header) | the always-on ESP32-C3 bridge, fob, clock, power switching, sensor connectors |
-| Reserve battery + charger | keeps everything running when the truck is off |
+| **Big_Mama**: Raspberry Pi 3B+ | truckd, Truck Share (NAS), sync, LTE, the brains |
+| **Atlas carrier board** (a proto HAT on the Pi's header) | **Lil_Guy**, the always-on ESP32-C3 SuperMini bridge: fob, timer, clock, power switching; sensor connectors |
+| **The_Juice**: reserve battery + charger | keeps Lil_Guy always on, and Big_Mama running when the truck is off |
 | SSD (USB) | NAS, boot disk, logs, offline maps |
 | LTE modem (USB) | data and GPS |
 | USB Wi-Fi adapter | finds home |
@@ -19,6 +19,21 @@ together, and it works on its own:
 **Modules** are separate boxes somewhere else in the truck. Each has its own
 small chip (ESP32 or Pi Zero) and talks to the main unit wirelessly, because
 running wires to the bed or the dash is the hard part.
+
+A mod connects one of three ways:
+
+1. **Wired to Big_Mama** (header pins or USB): tilt chip, temperature probe,
+   Meshtastic, the 4G modem.
+2. **Wi-Fi to Big_Mama** (MQTT): bigger things, such as cams, WiCAN and
+   S.C.R.E.E.N.
+3. **ESP-NOW to Lil_Guy** (radio, no pins): small battery mods (lights, cooler)
+   and DASH. Each sends packets of up to 250 bytes to Lil_Guy's radio address
+   with the shared key, and Lil_Guy passes them to Big_Mama over UART. These
+   keep working in limited mode while Big_Mama sleeps.
+
+Lil_Guy board: the ESP32-C3 SuperMini. Many batches have a weak antenna, so
+mount it at the box's edge near plastic, not behind metal, or use the SuperMini
+version with an IPEX antenna socket. Test a few and keep the best.
 
 ## What needs its own ESP, and what doesn't
 
@@ -101,14 +116,15 @@ bridge ESP keeps going on about 0.1 W:
 
 | Who | Does |
 | --- | --- |
-| Bridge ESP | keeps the clock; watches ignition and volts; remote start, lock and unlock, and the start schedule; scans for home; wakes the Pi on an alarm, a low battery or a schedule; links DASH by ESP-NOW; logs events to its own microSD card |
+| Lil_Guy (bridge ESP) | keeps the clock; watches ignition and volts; remote start, lock and unlock, and the start schedule; scans for home; wakes Big_Mama on an alarm, a low battery or a schedule; links DASH by ESP-NOW; logs events to its own flash |
 | DASH | shows its own readings; fob buttons through the bridge; asks the phone's brain over Bluetooth (Brain mod) |
 | Meshtastic | the RAK4631 sends the truck's heartbeat and alarms if it's powered in limited mode (about 0.1 W) |
 
 - **The drives stay off.** The X852 is fed from the switched 5 V, and the ESP
   can't read SATA or a Linux filesystem anyway; keeping it on would cost 1 to
-  2 W. The bridge's microSD card (SPI, a few MB a day at most) holds the log,
-  and truckd moves it to the drives when the Pi wakes.
+  2 W. Lil_Guy logs to its own 4 MB flash (LittleFS, about 1 MB for the log, a
+  few KB of events a day; the C3 has no pins left for a microSD card), and
+  truckd moves the log to the drives when Big_Mama wakes.
 - Turn it on from the dashboard (Logs and tools) or the DASH app before you
   leave; the Pi shuts down cleanly and the bridge takes over.
 
