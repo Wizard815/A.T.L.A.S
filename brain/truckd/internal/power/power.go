@@ -37,13 +37,13 @@ type Limits struct {
 	HouseCutoffV  float64 // the charger stops drawing from the house below this
 	HouseLowSoC   float64 // amber warning for the house supply
 	ReserveLowSoC float64 // amber
-	ReserveOffSoC float64 // red: save and shut down
+	ReserveOffSoC float64 // red: save and shut down (emergency mode goes below it)
 }
 
 // DefaultLimits match docs/power.md.
 var DefaultLimits = Limits{
 	ChargingV: 13.2, HouseCutoffV: 12.2,
-	HouseLowSoC: 20, ReserveLowSoC: 30, ReserveOffSoC: 5,
+	HouseLowSoC: 20, ReserveLowSoC: 30, ReserveOffSoC: 15,
 }
 
 // Source returns "truck", "house" or "reserve".

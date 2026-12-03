@@ -18,7 +18,7 @@ is no Witty Pi. Wiring, the 7-day budget and the battery choice:
 | --- | --- | --- |
 | Truck (ACC) | ignition on | charges the reserve, runs everything |
 | House (overland) battery or power station + solar | plugged into the box at camp | charges the reserve and keeps it full, so the system runs off it |
-| Reserve LiFePO4 (inside the box) | nothing else connected | the UPS: runs the Pi until it's turned off or 5 % is left |
+| Reserve LiFePO4 (inside the box) | nothing else connected | the UPS: runs the Pi until it's turned off or 15 % is left (emergency mode goes lower) |
 
 How it's wired:
 
@@ -34,17 +34,40 @@ How it's wired:
 - A second INA226 reads the overland input, so `truckd` knows which source is
   live and reports it in the `pwr` frame (`src`: `truck`, `overland` or `reserve`).
 
-## Low-battery shutdown (about 5 %)
+## Low-battery shutdown (15 %)
 
 An INA226 on I2C (about $5) reads the battery's voltage and current, so `truckd`
 knows the charge level (LiFePO4 voltage is too flat to judge by eye).
 
-- At about 5 % (around 12.0 V at rest), held for 30 s: `truckd` saves its store,
+- At 15 %, held for 30 s: `truckd` saves its store,
   stops any sync where it can resume, queues a "low battery" event, sends `bye`
   to DASH, and shuts down.
 - It tells the ESP32-C3 not to wake the Pi until the
   battery is charging again (above about 13.2 V).
 - The ignition coming on always wakes it, since the truck is then charging.
+
+## Emergency mode (below 15 %)
+
+For when staying reachable matters more than the reserve: stranded, stuck,
+lost, or the truck stolen. Turn it on from the DASH device, the phone (on the
+truck Wi-Fi, Bluetooth, or a signed text), or hold the box button 10 s. A theft
+alert can turn it on by itself (setting `emergency.on_theft`).
+
+- Atlas keeps running past 15 %, down to a 3 % floor that protects the cells.
+- Below 15 % it stops everything optional (Truck Share, music, cameras, lights,
+  hotspot) and duty-cycles: the bridge wakes the Pi every 30 minutes for about
+  2 minutes to send a GPS fix and heartbeat (LTE, then Meshtastic) and read any
+  messages, then the Pi shuts down again.
+- The bridge stays on the whole time: clock, fob, Bluetooth, home scan.
+- From 15 % that lasts about 2 days on the 115 Wh LTO pack (about 0.3 W
+  average). Longer checks (`emergency.check_every`, for example 2 h) stretch
+  it to about a week.
+- At 3 % it sends a last fix with "battery empty" and shuts down for good.
+- Any charging (engine running, house power, solar) ends emergency mode.
+- DASH and the dashboard show "EMERGENCY" with the hours left.
+
+truckd: `internal/power` (`Decide`, `Emergency`). The bridge stops sending its
+own `lowbatt` off request while emergency mode is on.
 
 ## 72 hours parked in winter, no charging
 

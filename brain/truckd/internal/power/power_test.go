@@ -29,8 +29,8 @@ func TestPower_Source(t *testing.T) {
 
 func TestPower_Warn(t *testing.T) {
 	l := DefaultLimits
-	if w := l.Warn(Reading{HouseSoC: -1, ReserveSoC: 4}); w != 3 {
-		t.Errorf("reserve 4%%: %d, want 3", w)
+	if w := l.Warn(Reading{HouseSoC: -1, ReserveSoC: 14}); w != 3 {
+		t.Errorf("reserve 14%%: %d, want 3", w)
 	}
 	if w := l.Warn(Reading{HouseSoC: -1, ReserveSoC: 25}); w != 2 {
 		t.Errorf("reserve 25%%: %d, want 2", w)
