@@ -15,14 +15,27 @@ look and feel the same. What changes is the hardware and how many mods run.
 | Mods | all ([mods.md](mods.md)) | Power, Lights, Mesh, Fob if the bridge is fitted | Mesh, Brain (through the phone), tracking the truck |
 | Power | truck, house, reserve ([power.md](power.md)) | truck, plus a small reserve | a USB-C power bank (PD, 3 A) |
 
-Atlas-PAC is the family of carried packs. There are two:
+Atlas PAC is the family of carried units, ranked:
 
 - **S.A.R.G.E** (Signal And Relay Gateway for Expeditions): Wizard's admin
   pack. A Pi Zero 2 W with the big relay radios.
-- **G.R.U.N.T** (Ground Relay Unit for Navigation & Tracking): a basic handheld
-  for each friend. ESP32-S3, Meshtastic and Wi-Fi HaLow, no Linux.
+- **G.R.U.N.T** (Ground Relay Unit for Navigation & Tracking): the full
+  portable radio with all the fixings, keyboard included. ESP32-S3,
+  Meshtastic and Wi-Fi HaLow, no Linux.
+- **PRIVATE**: the smallest. Mostly a receiver and relay: no keyboard, a dial
+  with push, about 15 canned replies, and set voice phrases.
 
-GRUNTs report to SARGE, SARGE reports to Atlas, and Atlas keeps everything.
+| | SARGE | GRUNT | PRIVATE |
+| --- | --- | --- | --- |
+| Role | captain, mobile relay | full handheld | receiver and relay |
+| Keyboard | no: text from the phone (DASH app) over SARGE's Wi-Fi | yes (T-Deck style) | no: dial with push |
+| Speaker | yes | yes (I2S amp + speaker) | speaker or buzzer for alerts |
+| Meshtastic | Station G2 (up to 1 W) | yes | yes |
+| Wi-Fi HaLow | access point | client | optional |
+| Camera, GPS | no camera; GPS | yes | GPS only |
+
+Privates and GRUNTs report to SARGE, SARGE reports to Atlas, and Atlas keeps
+everything.
 
 ## S.A.R.G.E (the admin pack)
 
@@ -67,15 +80,32 @@ close to it already):
 
 | Part | Does |
 | --- | --- |
-| ESP32-S3 with a small screen and keys or touch | chat, map, push-to-talk |
+| ESP32-S3 with a small screen and a keyboard (the T-Deck has one) | chat, map, push-to-talk |
 | LoRa radio (915 MHz, Meshtastic) | text, position and SOS, 5 to 50 km through the mesh |
 | Wi-Fi HaLow module | voice, photos, short video to SARGE or Atlas within 1 to 3 km |
-| camera, mic, speaker | photos, voice clips, push-to-talk |
+| camera, mic, I2S amp (MAX98357) and speaker | photos, voice clips, push-to-talk, hearing alerts and voice |
 | GPS | its own position on everyone's map |
 | battery (18650 or a small pack), USB-C | about a day of use |
 
 The easy first version: a cheap Android phone with no SIM plus a small HaLow
 bridge, and a Meshtastic node paired by Bluetooth.
+
+## PRIVATE (receiver and relay)
+
+The smallest unit: an ESP32-S3 with a LoRa radio, GPS, a small screen, a
+rotary dial with push, a mic and a speaker or buzzer.
+
+- **Canned replies:** Meshtastic's built-in canned messages module runs from a
+  rotary encoder: turn to pick, push to send. About 15 short replies fit (the
+  module holds about 200 characters for all of them): "OK", "On my way",
+  "Need help", "At camp", ...
+- **Voice picks a reply:** ESP-SR on the ESP32-S3 recognizes set phrases
+  offline, so saying "on my way" sends that reply. Free dictation needs Whisper,
+  so it goes through SARGE or Atlas over HaLow.
+- **HaLow is optional.** It adds cost and battery drain. Fit it only to hear
+  Mumble voice or for voice-to-text through SARGE; Meshtastic alone is enough
+  for a receiver.
+- Mostly receives: alerts and messages show on the screen and beep or speak.
 
 ## Three layers, Atlas as the base
 
