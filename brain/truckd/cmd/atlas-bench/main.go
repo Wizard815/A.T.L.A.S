@@ -99,7 +99,8 @@ func main() {
 				Current: version, State: filepath.Join(filepath.Dir(self), "update.json"),
 				Parts: []update.Part{
 					{Name: "atlas-bench", Asset: "atlas-bench-linux-arm64", Path: self, Kind: update.Program},
-					{Name: "bridge-c3", Asset: "bridge-c3.bin", Path: *firmware, Kind: update.Firmware},
+					// The app image for OTA, not the merged image Flash writes at 0x0.
+					{Name: "bridge-c3", Asset: "bridge-c3-ota.bin", Path: filepath.Join(filepath.Dir(*firmware), "bridge-c3-ota.bin"), Kind: update.Firmware},
 				},
 			}}
 			b.startUpdates(u, *updateEvery, self)

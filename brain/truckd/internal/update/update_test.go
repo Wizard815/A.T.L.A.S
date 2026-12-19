@@ -110,8 +110,8 @@ func TestUpdate_InstallsSignedReleaseAndKeepsOld(t *testing.T) {
 			t.Fatalf("token header = %q", tok)
 		}
 	}
-	fr, err := Offer("http://10.42.0.1:8080", rel.Tag, fw[0])
-	if err != nil || !strings.Contains(fr, `"t":"ota"`) || !strings.Contains(fr, "/fw/lilguy.bin") {
+	fr, err := Offer(rel.Tag, fw[0], 2)
+	if err != nil || !strings.Contains(fr, `"t":"ota"`) || !strings.Contains(fr, `"size":2`) {
 		t.Fatalf("offer: %s %v", fr, err)
 	}
 }

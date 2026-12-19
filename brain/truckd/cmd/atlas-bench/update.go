@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"log"
 	"os"
 	"time"
@@ -73,15 +75,47 @@ func (b *bench) updateOnce(u *update.Updater) {
 		return
 	}
 	for _, f := range fw {
-		// The bench has no wire to the bridge's BOOT pin, and the bridge
-		// firmware can't take an ota frame yet: Flash on the page uses it.
-		b.say("update: new " + f.Part.Name + " firmware from " + rel.Tag + " is ready. Press Flash on the page (hold BOOT on the ESP first).")
+		b.sendFirmware(ctx, rel.Tag, f)
 	}
 	if restart {
 		b.say("update: installed " + rel.Tag + ", restarting")
 		time.Sleep(2 * time.Second)
 		os.Exit(0)
 	}
+}
+
+// sendFirmware gives the bridge its new firmware over the UART. A bridge
+// with firmware older than the ota frames doesn't answer; then Flash on the
+// page (BOOT held) still works with the same file.
+func (b *bench) sendFirmware(ctx context.Context, version string, f update.Staged) {
+	b.mu.Lock()
+	fake := b.br.Fake
+	b.mu.Unlock()
+	if fake {
+		b.say("update: " + f.Part.Name + " firmware " + version + " is staged; the pretend bridge can't take it")
+		return
+	}
+	b.mu.Lock()
+	b.ota = make(chan update.OTAReply, 4)
+	b.mu.Unlock()
+	defer func() {
+		b.mu.Lock()
+		b.ota = nil
+		b.mu.Unlock()
+	}()
+	b.say("update: sending " + f.Part.Name + " firmware " + version + " to the bridge (a few minutes)")
+	send := func(line string) error {
+		b.wmu.Lock()
+		defer b.wmu.Unlock()
+		_, err := io.WriteString(b.w, line+"\n")
+		return err
+	}
+	err := update.SendFirmware(ctx, f, version, send, b.ota, func(p int) { b.say(fmt.Sprintf("update: bridge firmware %d %%", p)) })
+	if err != nil {
+		b.say(err.Error() + ". Or press Flash on the page (hold BOOT on the ESP first).")
+		return
+	}
+	b.say("update: the bridge has " + version + " and is restarting")
 }
 
 func (b *bench) say(text string) {

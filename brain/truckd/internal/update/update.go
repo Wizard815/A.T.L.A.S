@@ -5,8 +5,8 @@
 // It only runs when the truck is parked on an unmetered link (home Wi-Fi or
 // a cable), never on LTE or the phone. A new Pi program is swapped in next to
 // the old one; if the new one doesn't confirm it is healthy after two starts,
-// Boot puts the old one back. Firmware for Lil_Guy is staged and offered to
-// the bridge with an `ota` frame; the bridge pulls it over the truck Wi-Fi.
+// Boot puts the old one back. Firmware for Lil_Guy is staged, then sent to
+// the bridge over the UART (SendFirmware); the bridge checks it and boots it.
 //
 // See docs/updates.md.
 package update
@@ -341,7 +341,7 @@ func (u *Updater) download(ctx context.Context, a Asset, p Part, sum string) (st
 
 // Install puts staged files in place. A program is swapped in (the old one
 // kept as .old) and the state marks the version pending, so Boot can roll
-// it back. Firmware is moved to its path and returned for Offer. truckd
+// it back. Firmware is moved to its path and returned for SendFirmware. truckd
 // restarts itself after a program swap (systemd starts it again).
 func (u *Updater) Install(rel *Release, staged []Staged) (restart bool, fw []Staged, err error) {
 	s, err := u.Load()
@@ -423,15 +423,12 @@ func (u *Updater) Confirm() error {
 	return u.save(s)
 }
 
-// Offer is the frame truckd sends Lil_Guy over the UART for staged
-// firmware: the bridge downloads url over the truck Wi-Fi, checks sha and
-// flashes its spare OTA slot. base is truckd's address on the truck Wi-Fi,
-// e.g. http://10.42.0.1:8080, which serves the file at /fw/<name>.bin.
-func Offer(base, version string, st Staged) (string, error) {
+// Offer is the frame that starts a firmware update on the bridge, over the
+// UART: the size and SHA-256 of the whole image. SendFirmware sends it and
+// the data after it (docs/updates.md).
+func Offer(version string, st Staged, size int64) (string, error) {
 	return frame.Encode(map[string]any{
-		"m": "bridge", "t": "ota", "p": st.Part.Name, "v": version,
-		"url": strings.TrimRight(base, "/") + "/fw/" + st.Part.Name + ".bin",
-		"sha": st.SHA256,
+		"m": "bridge", "t": "ota", "p": st.Part.Name, "v": version, "size": size, "sha": st.SHA256,
 	})
 }
 

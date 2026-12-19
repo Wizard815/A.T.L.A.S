@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Wizard815/A.T.L.A.S/brain/truckd/internal/frame"
+	"github.com/Wizard815/A.T.L.A.S/brain/truckd/internal/update"
 )
 
 // Car is the pretend truck the page drives.
@@ -59,6 +60,7 @@ type Line struct {
 }
 
 type bench struct {
+	ota  chan update.OTAReply // bridge answers while a firmware update runs, else nil
 	mu   sync.Mutex
 	w    io.Writer
 	car  Car
@@ -246,6 +248,14 @@ func (b *bench) heard(line string) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if r, ok := update.ParseOTAReply(line); ok && b.ota != nil {
+		select {
+		case b.ota <- r:
+		default:
+		}
+		b.br.LastHeard = b.now().UnixMilli()
+		return // thousands of these: progress is logged instead
+	}
 	b.note("in", line)
 	b.br.LastHeard = b.now().UnixMilli()
 	var f struct {
