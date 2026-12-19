@@ -19,7 +19,7 @@ work=$(mktemp -d)
 trap 'umount "$work/root" 2>/dev/null || true; for l in ${loops:-}; do losetup -d "$l" 2>/dev/null || true; done; rm -rf "$work"' EXIT
 
 echo "== atlas-bench for arm64"
-(cd "$truckd" && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$work/atlas-bench" ./cmd/atlas-bench)
+(cd "$truckd" && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$(git -C "$truckd" describe --tags --always 2>/dev/null || echo dev)" -o "$work/atlas-bench" ./cmd/atlas-bench)
 
 echo "== unpacking $src"
 xz -dc "$src" > "$work/pi.img"

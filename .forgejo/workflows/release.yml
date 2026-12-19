@@ -1,0 +1,45 @@
+# Tag v* on the forge: build atlas-bench for the Pi, sign it, and publish a
+# Forgejo release Atlas can update from (docs/updates.md).
+# Secrets: ATLAS_SIGN_KEY (from `atlas-sign keygen`), FORGE_TOKEN (write to
+# this repo's releases).
+name: release
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Go 1.24.7
+        run: |
+          curl -fsSLo /tmp/go.tgz https://go.dev/dl/go1.24.7.linux-amd64.tar.gz
+          echo "da18191ddb7db8a9339816f3e2b54bdded8047cdc2a5d67059478f8d1595c43f  /tmp/go.tgz" | sha256sum -c -
+          tar -C /tmp -xzf /tmp/go.tgz
+          echo /tmp/go/bin >> "$GITHUB_PATH"
+      - name: Test
+        working-directory: brain/truckd
+        run: go test ./...
+      - name: Build and sign
+        working-directory: brain/truckd
+        env:
+          ATLAS_SIGN_KEY: ${{ secrets.ATLAS_SIGN_KEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p ../../dist
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$TAG" -o ../../dist/atlas-bench-linux-arm64 ./cmd/atlas-bench
+          (cd ../../dist && sha256sum atlas-bench-linux-arm64 > SHA256SUMS)
+          go run ./cmd/atlas-sign sign ../../dist/SHA256SUMS
+      - name: Publish the release
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          id=$(curl -fsS -X POST -H "Authorization: token $FORGE_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"tag_name\":\"$TAG\",\"name\":\"Atlas $TAG\"}" "$API/releases" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+          for f in dist/*; do
+            curl -fsS -X POST -H "Authorization: token $FORGE_TOKEN" -F "attachment=@$f" "$API/releases/$id/assets?name=$(basename "$f")" > /dev/null
+          done

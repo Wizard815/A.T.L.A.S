@@ -16,6 +16,7 @@ The Go service on the Pi. See [docs/architecture.md](../../docs/architecture.md)
 | `internal/dashboard` | the web dashboard, including Weather and Truck Share pages | written, tested |
 | `internal/mcp` | `POST /mcp` for any AI: tool list, read and owner tokens, confirm, moving-truck block, mechanic mode ([docs/agents.md](../../docs/agents.md)) | written, tested; runs in the demo |
 | `internal/actionlog` | every agent call on disk, unsent lines to Overseer | written, tested |
+| `internal/update` | updates from Forgejo releases: signed list (`cmd/atlas-sign`), parked on home Wi-Fi only, swap and roll back, Lil_Guy `ota` offer ([docs/updates.md](../../docs/updates.md)); `atlas-bench` uses it | written, tested |
 | `internal/frame` | dash-mod v1 encoding (240-byte limit) | written |
 
 ```sh

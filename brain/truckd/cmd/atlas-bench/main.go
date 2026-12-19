@@ -26,8 +26,11 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Wizard815/A.T.L.A.S/brain/truckd/internal/update"
 )
 
 //go:embed page.html
@@ -45,6 +48,9 @@ func main() {
 	esptool := flag.String("esptool", "python3 -m esptool", "the esptool command, for Flash on the page")
 	esptoolPath := flag.String("esptool-path", "/opt/atlas/esptool", "PYTHONPATH for esptool")
 	firmware := flag.String("firmware", "/opt/atlas/firmware/bridge-c3.bin", "the bridge firmware (merged image) for Flash")
+	forge := flag.String("update-forge", "", "Forgejo to update from, e.g. https://repo.thefellashub.com (empty: no updates)")
+	repo := flag.String("update-repo", "Wizard815/A.T.L.A.S", "owner/name of the repo whose releases Atlas installs")
+	updateEvery := flag.Duration("update-every", 6*time.Hour, "how often to check for an update")
 	flag.Parse()
 
 	var link io.ReadWriter
@@ -81,6 +87,24 @@ func main() {
 	}
 	if *tty != "" {
 		go b.console(*tty, portOf(*listen))
+	}
+	if *forge != "" {
+		self, _ := os.Executable()
+		key, err := update.ParseKey(os.Getenv("ATLAS_UPDATE_KEY"))
+		if err != nil {
+			log.Printf("bench: updates off: %v", err)
+		} else {
+			u := &update.Updater{C: update.Config{
+				Forge: *forge, Repo: *repo, Token: os.Getenv("ATLAS_FORGE_TOKEN"), Key: key,
+				Current: version, State: filepath.Join(filepath.Dir(self), "update.json"),
+				Parts: []update.Part{
+					{Name: "atlas-bench", Asset: "atlas-bench-linux-arm64", Path: self, Kind: update.Program},
+					{Name: "bridge-c3", Asset: "bridge-c3.bin", Path: *firmware, Kind: update.Firmware},
+				},
+			}}
+			b.startUpdates(u, *updateEvery, self)
+			log.Printf("bench: %s, updates from %s/%s every %s", version, *forge, *repo, *updateEvery)
+		}
 	}
 	go b.readLoop(bufio.NewReader(link))
 	go b.run(*every)

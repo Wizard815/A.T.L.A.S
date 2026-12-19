@@ -9,7 +9,10 @@ Wants=network.target
 ExecStartPre=-/usr/bin/setfont -C /dev/tty1 /usr/share/consolefonts/Lat15-Terminus32x16.psf.gz
 ExecStartPre=-/usr/bin/chvt 1
 ExecStartPre=-/bin/sh -c 'printf "\\033[H\\033[2J Atlas bench is starting...\\n" > /dev/tty1'
-ExecStart=/opt/atlas/atlas-bench -listen :80 -demo -console /dev/tty1 -bank-mah 5000
+# Updates (docs/updates.md): put ATLAS_UPDATE_KEY (and ATLAS_FORGE_TOKEN for a
+# private repo) in /opt/atlas/update.env. Without the key, updates stay off.
+EnvironmentFile=-/opt/atlas/update.env
+ExecStart=/opt/atlas/atlas-bench -listen :80 -demo -console /dev/tty1 -bank-mah 5000 -update-forge https://repo.thefellashub.com
 # If it stops, show why on the HDMI screen.
 ExecStopPost=-/bin/sh -c 'printf "\\n Atlas bench stopped (restarting in 3 s). Last lines:\\n" > /dev/tty1; journalctl -u atlas-bench -n 8 --no-pager -o cat > /dev/tty1'
 Restart=always
