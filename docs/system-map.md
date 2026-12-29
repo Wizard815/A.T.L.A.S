@@ -75,7 +75,7 @@ The WiCAN is still the no-wiring option.
 | --- | --- | --- |
 | 1 | 3V3 | I2C sensors' power |
 | 2, 4 | 5 V | in from the switched 5 V buck |
-| 3, 5 | 2, 3 (I2C) | INA226 reserve (0x40), INA226 overland (0x41), tilt IMU ISM330DHCX (0x6A), BME280 (0x76); one Qwiic chain |
+| 3, 5 | 2, 3 (I2C) | INA226 reserve (0x40), INA226 overland (0x41), [solar](power.md#solar-on-the_juice) INA226 (0x45), tilt IMU ISM330DHCX (0x6A), BME280 (0x76); one Qwiic chain |
 | 6 | GND | bridge ESP ground |
 | 8, 10 | 14, 15 (UART) | bridge ESP RX, TX (`/dev/ttyAMA0`) |
 | 11 | 17 | 1-Wire: outside DS18B20 probe(s), 4.7 kΩ to 3V3 |

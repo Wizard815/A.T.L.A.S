@@ -1,9 +1,9 @@
 # Power
 
-A battery of its own, charged by the truck while it runs, so the starter battery
-is never used: a 5-cell LTO pack (about 115 Wh, charges from -30 °C, runs to
-65 °C) charged at 13.5 V. The bridge ESP32-C3 switches the Pi's 5 V buck; there
-is no Witty Pi. Wiring, the 7-day budget and the battery choice:
+A battery of its own (The_Juice, a 12 V AGM), charged by the truck while it
+runs and by a small [solar panel](#solar-on-the_juice) all day, so the starter
+battery is never used. The bridge switches the Pi's 5 V buck; there is no Witty
+Pi. The older LTO pack plan and the 7-day budget:
 [system-map.md](system-map.md#power-lowest-draw).
 
 | Mode | When | Draw |
@@ -98,6 +98,88 @@ truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with
 - Draws: Lil_Guy about 5 mA (about 0.6 Wh a day, with Bluetooth listening);
   Big_Mama, SSD and LTE 3 to 7 W while on.
 
+## Solar on The_Juice
+
+A 30 W panel and a small solar controller keep The_Juice full while the truck
+is parked. The panel goes straight to its own controller, **not** into the
+Anderson (overland) socket: that path runs through the CC/CV charger, which only
+works while ignition is on.
+
+### Parts
+
+| Part | Notes | About (USD, checked 2026-12) |
+| --- | --- | --- |
+| 30 W 12 V mono panel, for example Newpowa NPA30S-12J (Voc 22.3 V, 1.69 A, 53 × 35 cm) | Voc is about 25 V at -25 °C, under the controller's 27 V limit. Its maker recommends 22 V or less at 25 °C, so this is slightly over that. Don't use a panel over 23 V | 56 |
+| [Genasun GV-5-Pb-12V](https://sunforgellc.com/product/gv-5/) MPPT controller | 0.2 mA of its own draw, 14.2 V absorb, 13.5 V float, temperature compensated | 75 to 85 |
+| Inline blade fuse holder with a 5 A fuse | controller's battery lead | 8 |
+| MC4 extension cable and a cable gland | panel into the box | 15 |
+| 10 A Schottky diode (MBR1045) | on the CC/CV charger's output, so nothing flows back into it when it's off | 5 |
+| INA226 breakout with an **R010** shunt, set to address 0x45 | shows solar watts | 5 |
+
+Not suitable: the cheap "solar lamp" charge boards. They are for one small
+lithium cell, not a 12 V AGM.
+
+A Victron SmartSolar 75/10 also works and has Bluetooth, but it draws 20 mA all
+the time (about 6 Wh a day). That is more than parked Atlas uses, and it drains
+the battery when snow covers the panel.
+
+### Wiring
+
+Every source and load joins one + bus **after** the reserve INA226 shunt, so
+truckd counts all the charge going in and out.
+
+```
+                 AGM + ─ 10 A fuse ─ reserve INA226 shunt ─┬─ + bus
+panel ─ GV-5 ─ 5 A fuse ─ solar INA226 shunt ──────────────┤
+CC/CV charger (ACC) ─ Schottky ────────────────────────────┤
+                                                           ├─ low-voltage disconnect (11.8 V) ─ the 5 V buck for the Pi
+                                                           └─ Lil_Guy's buck (as in the drawing below)
+```
+
+- Battery minus, controller minus and all loads share one ground.
+- Connect the battery to the controller first, then the panel. Unplug the panel first.
+- Set the charger to 13.8 V measured **after** the diode.
+- Both chargers can be on at once. Each only pushes current while the battery is
+  below its set voltage. Together they give about 4.7 A at most, inside what an
+  18 to 20 Ah AGM takes (about 5 A).
+- The GV-5 sits before the low-voltage disconnect, so solar can bring a flat
+  battery back.
+- Most INA226 breakouts have an R100 shunt, which reads only 0.8 A. Buy R010
+  ones for both the reserve and the solar line.
+
+### Is 30 W enough?
+
+Detroit gets about 2 sun hours a day in December and 6.4 in June on a panel
+tilted 20° ([source](https://www.thegreenwatt.com/michigan-peak-sun-hours/)).
+The figures below assume a flat panel (about 1.4 and 6 hours) and 65 % of the
+rating reaching the battery. They are estimates.
+
+| | December | June |
+| --- | --- | --- |
+| 20 W panel | 18 Wh a day | 78 Wh a day |
+| 30 W panel | 27 Wh a day | 117 Wh a day |
+
+| Load | Uses | Does 30 W cover it? |
+| --- | --- | --- |
+| Parked, Pi off (bridge, scans, syncs, Meshtastic) | 1.5 to 4 Wh a day | yes, all year, if the panel sees sky |
+| A night of Share or hotspot at camp | about 70 Wh | June: refilled in a day. December: about three days |
+| Pi on all day | 72 to 168 Wh a day | June: only at the low end. December: no |
+
+20 W is enough for parked only. Snow on the panel or a garage gives nothing.
+
+### What the software needs
+
+- **Solar must not count as "charging".** truckd may send `"chg":1` only for the
+  truck or house supply. Solar can lift the battery above 13.2 V with very
+  little current; counting that would end emergency mode and let the Pi drain
+  the battery. This also applies to the "don't wake until charging" rule below.
+- truckd has no solar reading yet. `internal/power` has `HouseIn` (solar on the
+  house battery) but nothing for solar on The_Juice. No I2C driver reads any
+  INA226 yet.
+- The solar INA226 gives volts, amps and watts while the Pi runs. It can't count
+  what arrives while the Pi is off. So truckd must reset the charge level from
+  resting or full-charge voltage, not only by counting amps.
+
 ## Three sources, one reserve
 
 | Source | When | Role |
@@ -149,7 +231,8 @@ alert can turn it on by itself (setting `emergency.on_theft`).
   average). Longer checks (`emergency.check_every`, for example 2 h) stretch
   it to about a week.
 - At 3 % it sends a last fix with "battery empty" and shuts down for good.
-- Any charging (engine running, house power, solar) ends emergency mode.
+- Charging from the engine or house power ends emergency mode. Solar on
+  The_Juice alone does not ([why](#what-the-software-needs)).
 - DASH and the dashboard show "EMERGENCY" with the hours left: the `power`
   frame carries `"em":1,"eh":<hours>`.
 - truckd tells the bridge with `{"m":"atlas","t":"emerg","on":1,"floor":3,"every_min":30,"awake_min":2}`
