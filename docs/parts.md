@@ -17,8 +17,9 @@ except the solar rows (checked 2026-12). Price a real cart before buying.
 | Dual-input ideal-diode board, 9 to 18 V or wider | truck or overland feeds the charger | 10 to 15 |
 | Relay on ACC | switches the truck feed | 5 |
 | CC/CV buck-boost, always enabled | 13.8 V, 1 A | 20 |
-| Solid-state low-voltage disconnect, 11.8 V, under 5 mA | protects the battery | 15 |
-| Pololu D24V50F5 (5 V 5 A, with EN) | Pi power | 15 to 25 |
+| Low-voltage cut-off: solid-state module under 5 mA, or the [LM393 circuit](power.md#budget-low-voltage-cut-off-optional-not-tested) | protects the battery | 1 to 15 |
+| Pololu D24V50F5 (5 V 5 A, with EN), or a [Mini560 Pro](power.md#budget-buck-mini560-pro-fixed-5-v-with-en) | Pi power | 33, or a few |
+| 10 k, 3.3 k, 1 k resistors, 2 Schottky diodes | EN pin | 1 |
 | Pololu D36V6F5 | Lil_Guy power | 8 to 10 |
 | Fuses (15 A, 7.5 A, 3 A, 1 on ACC, 1 on overland), 14 AWG wire, 2 diodes, PC817 + resistors | wiring, ignition sense | 30 |
 | Aluminium box, cable glands | install | 60 |

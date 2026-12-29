@@ -80,8 +80,60 @@ overland socket ─ fuse ─────────────┘             
                                                                                   ├─ always-on 5 V buck (Pololu D36V6F5) ─ Lil_Guy 5V pin
                                                                                   └─ 5 V 5 A buck with EN (Pololu D24V50F5) ─ Pi GPIO 5 V (pins 2/4) + GND (pin 6)
                                                                                                                                └─ Pi ─ X850 (USB) or X852 (USB + 2-pin 5 V cable)
-                                                     EN = Lil_Guy pin (power) OR ignition, through two diodes
+                                                     EN = Lil_Guy pin (power) OR ignition, see "The EN pin" below
 ```
+
+### The EN pin (pull-down needed)
+
+The D24V50F5 has a
+[100 k pull-up from EN to its input](https://www.pololu.com/product/2851): left
+alone it is **on**. Diodes can only pull EN up, so without a pull-down the Pi
+would never turn off. Add the resistors:
+
+```
+ignition ─ 10 k ─ diode ─┬─ buck EN
+Lil_Guy D3 ─ 1 k ─ diode ┤        (diodes point towards EN; Schottky, for example BAT85)
+                         └─ 3.3 k ─ GND
+```
+
+- Off: EN sits under 0.5 V. On: about 3 V from ignition or Lil_Guy.
+- The 10 k also limits spikes on the ignition wire.
+
+### Budget buck: Mini560 Pro (fixed 5 V, with EN)
+
+A few dollars, instead of the D24V50F5. EN high is on, low is off
+([seller](https://electropeak.com/mini560-pro-dc-dc-step-down-regulator-power-supply-module-5a)):
+3 A continuous with heat dissipation, 5 A maximum, 5.5 to 32 V in.
+
+- Use the same EN resistors. What a floating EN does on this board is not
+  confirmed: with EN unconnected, check whether 5 V comes out, then check that
+  3.3 k to ground turns it off.
+- 3 A covers the Pi 3B+ (about 1.4 A peak) plus its USB ports (1.2 A limit). It
+  does **not** leave room if the LTE adapter is also fed from the buck; then use
+  the D24V50F5.
+- Check the output is 5.0 to 5.2 V before connecting the Pi. It has no
+  reverse-polarity protection that we know of.
+- The 3 A input fuse still fits (5 A out is about 2.4 A in).
+
+### Budget low-voltage cut-off (optional, not tested)
+
+About 1 USD of parts. It blocks only **Lil_Guy's** request to run the Pi, below
+11.8 V, and lets go again at 13.0 V. Ignition still powers the Pi.
+
+```
+LM393 and TL431, powered from the + bus:
+  TL431: REF tied to cathode, 6.8 k to + bus, anode to GND = 2.5 V reference
+  comparator A:  + = divider (41.2 k to + bus, 10 k to GND; 39 k + 2.2 k is fine), 390 k from A's output
+                 - = 2.5 V
+                 output: 10 k to + bus
+  comparator B:  + = A's output,  - = 2.5 V
+                 output: the node between Lil_Guy's 1 k and its diode
+```
+
+It draws about 3 mA. It does not disconnect Lil_Guy or itself (about 5 mA
+together), so a battery left like that still runs flat in 2 to 3 weeks without
+sun. Without this circuit, the pull-down already keeps the Pi off if Lil_Guy
+dies or loses power; only hung firmware holding D3 high is left uncovered.
 
 - **How Lil_Guy turns Big_Mama on and off:** it doesn't carry the Pi's power.
   It drives the 5 V buck's EN pin (a 3.3 V logic signal). EN high: the buck
