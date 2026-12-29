@@ -12,46 +12,50 @@ Pi. The older LTO pack plan and the 7-day budget:
 | Driving | ignition on | about 1.5 to 3 W, plus 1 to 3 W with LTE on |
 | Share | turned on from the app or the button | about 2 to 4 W (4 to 7 W as a hotspot over LTE), until off, a timeout, or 12.4 V |
 
-## The_Juice as a 12 V powersports battery (2026-12-03)
+## The_Juice as a small 12 V AGM (7 Ah)
 
-Wizard is getting a 12 V four-wheeler battery for The_Juice instead of
-building the LTO pack. Everything else stays the same: the bridge switches
-the Pi's 5 V buck, and the 15 % shutdown and emergency mode work on the
-battery's usable Wh.
+Wizard picked a small 7 Ah AGM (2026-12-28): the 18 to 20 Ah one doesn't fit.
+It is a small backup, **not** the main supply when camping. Camp power comes in
+on the overland input. The bridge switches the Pi's 5 V buck, and the 15 %
+shutdown and emergency mode work on the battery's usable Wh.
 
-**Size:** Atlas needs about 10 Wh a week parked, and a night of Truck Share or
-the LTE hotspot at camp is about 12 h × 6 W = 70 Wh. Aim for about 100 Wh
-usable.
+Numbers are for a
+[Power-Sonic PS-1270](https://lightingsupply.com/cdn/shop/files/PS1270.pdf);
+check the sheet of the one you buy.
 
-| Battery | Rated | Usable | Cold | Notes |
-| --- | --- | --- | --- | --- |
-| **AGM, YTX20L-BS size, 18 to 20 Ah (pick)** | about 220 Wh | about 110 Wh (stop at 50 %), about 60 Wh at -20 °C | charges below freezing, slowly | about $80 to $110, about 6.5 kg; heat over 50 °C shortens its life, so keep it under the seat |
-| LiFePO4 powersports, 12 Ah | about 150 Wh | about 135 Wh | must not charge below 0 °C: only with a BMS that has low-temperature charge cut-off | lighter, more cycles; check the listing says low-temp protection. Ignore "PbEq Ah" ratings: use the real Ah |
+| | |
+| --- | --- |
+| Size and weight | 151 x 65 x 94 mm, about 2.2 kg |
+| Rated | 7 Ah, 84 Wh |
+| Usable (stop at 50 %) | about 40 Wh, about 25 Wh at -20 °C |
+| Charge | 2.1 A at most; 14.4 to 15.0 V cycle, 13.5 to 13.8 V float (at 20 °C) |
+| Temperature | charge -20 to 50 °C, run -40 to 60 °C |
 
-**Charging from the truck:** a small adjustable CC/CV buck-boost module (5 to
-9 A class, about $20), set by hand, after the ideal-diode board:
+| With no charging | Lasts |
+| --- | --- |
+| Parked, Pi off (1.5 to 4 Wh a day) | 10 to 27 days |
+| Pi on (3 to 7 W) | 6 to 13 hours |
 
-| Battery | Voltage | Current |
-| --- | --- | --- |
-| AGM 18 to 20 Ah | 13.8 V (safe to hold for hours) | 3 A |
-| LiFePO4 12 Ah | 14.2 V | 3 A |
+**Charging from the truck or overland input:** a small adjustable CC/CV
+buck-boost module (about $20), after the ideal-diode board, set to **13.8 V and
+1 A**.
 
-- Its enable goes to ACC (through a small relay or its EN pin), so it charges
-  only while the engine runs.
-- Why not a 20 A DC-DC charger (Renogy, Victron Orion): 20 A is too much for
-  a battery this small (AGM 18 Ah wants about 5 A or less). They suit a 50 Ah
-  or larger house battery. A VSR or isolator doesn't work well either: the
-  2017 Colorado's charging voltage moves around (it can sit near 12.6 V).
-- Fuses: 15 A at the truck battery, 10 A at The_Juice's positive, 14 AWG wire.
+- The charger is always enabled, so overland power works with ignition off. The
+  **truck** feed is switched by ignition (a relay before the ideal-diode board).
+- 1 A runs the Pi (about 0.5 A) and still charges the battery. The battery
+  covers short peaks.
+- The ideal-diode board must take at least 9 to 18 V in. If it has an
+  under-voltage trim per input, set the overland one to 12.2 V.
+- Fuses: 15 A at the truck battery, 7.5 A at The_Juice's positive, 14 AWG wire.
 
 **Protecting it:**
 
-- truckd's 15 % is 15 % of the usable Wh: for AGM that's about 12.2 V
-  resting (half charge). Set the INA226 capacity to the usable Wh, not the rated.
-- A hardware low-voltage disconnect (about $15, set to 11.8 V for AGM or
-  12.0 V for LiFePO4) on the output, in case the Pi and the bridge both fail.
-- The bridge's always-on 3.3 V buck sits before the disconnect only if it
-  draws under 1 mA; otherwise after it.
+- truckd's 15 % is 15 % of the usable Wh. Set the INA226 capacity to 40 Wh.
+- A hardware low-voltage disconnect set to 11.8 V, in case the Pi and the bridge
+  both fail. Pick a solid-state one that draws under 5 mA. A relay board with a
+  display can draw more than all of parked Atlas.
+- The bridge's always-on buck sits before the disconnect only if it draws
+  under 1 mA; otherwise after it.
 
 ### Final wiring with the AGM battery (2026-12-03)
 
@@ -68,10 +72,11 @@ Either way the boards turn off with the Pi, and with two SSDs (X852) budget
 about 1 W more.
 
 ```
-truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with ACC) ─┐
-                                                                                 AGM 18-20 Ah
-                                                                                  │
-                                    10 A fuse ─ low-voltage disconnect (11.8 V) ─┤
+truck 12 V ─ 15 A fuse ─ ACC relay ─┐
+                                    ideal diode ─ CC/CV charger (13.8 V, 1 A) ─ Schottky ─┐
+overland socket ─ fuse ─────────────┘                                                      │
+                                                                                  AGM 7 Ah │
+                                  7.5 A fuse ─ low-voltage disconnect (11.8 V) ─┬──────────┘
                                                                                   ├─ always-on 5 V buck (Pololu D36V6F5) ─ Lil_Guy 5V pin
                                                                                   └─ 5 V 5 A buck with EN (Pololu D24V50F5) ─ Pi GPIO 5 V (pins 2/4) + GND (pin 6)
                                                                                                                                └─ Pi ─ X850 (USB) or X852 (USB + 2-pin 5 V cable)
@@ -100,28 +105,29 @@ truck 12 V ─ 15 A fuse ─ ideal diode ─ CC/CV charger (13.8 V, 3 A, on with
 
 ## Solar on The_Juice
 
-A 30 W panel and a small solar controller keep The_Juice full while the truck
-is parked. The panel goes straight to its own controller, **not** into the
-Anderson (overland) socket: that path runs through the CC/CV charger, which only
-works while ignition is on.
+A 10 W panel and a small solar controller keep The_Juice full while the truck
+is parked. The panel goes to its own controller, **not** into the Anderson
+(overland) socket.
 
 ### Parts
 
-| Part | Notes | About (USD, checked 2026-12) |
+| Part | Notes | About (USD) |
 | --- | --- | --- |
-| 30 W 12 V mono panel, for example Newpowa NPA30S-12J (Voc 22.3 V, 1.69 A, 53 × 35 cm) | Voc is about 25 V at -25 °C, under the controller's 27 V limit. Its maker recommends 22 V or less at 25 °C, so this is slightly over that. Don't use a panel over 23 V | 56 |
-| [Genasun GV-5-Pb-12V](https://sunforgellc.com/product/gv-5/) MPPT controller | 0.2 mA of its own draw, 14.2 V absorb, 13.5 V float, temperature compensated | 75 to 85 |
+| 10 W 12 V mono panel, Voc 23 V or less | 20 W also works; see below | 20 to 30, not checked |
+| [Genasun GV-5-Pb-12V](https://sunforgellc.com/product/gv-5/) MPPT controller | 0.2 mA of its own draw, 14.2 V absorb, 13.5 V float, temperature compensated, 27 V panel limit | 75 to 85 |
 | Inline blade fuse holder with a 5 A fuse | controller's battery lead | 8 |
 | MC4 extension cable and a cable gland | panel into the box | 15 |
-| 10 A Schottky diode (MBR1045) | on the CC/CV charger's output, so nothing flows back into it when it's off | 5 |
+| 10 A Schottky diode (MBR1045) | on the CC/CV charger's output, so nothing flows back into it | 5 |
 | INA226 breakout with an **R010** shunt, set to address 0x45 | shows solar watts | 5 |
 
-Not suitable: the cheap "solar lamp" charge boards. They are for one small
-lithium cell, not a 12 V AGM.
+**Cheaper controller:** a CN3767 "12 V lead-acid MPPT" board. It draws about
+1 mA while charging and microamps in the dark
+([datasheet](https://make.net.za/wp-content/datasheets/Consonance%20Elec%20CN3767%20Datasheet%20v1.0.pdf)).
+But it charges to 14.8 V with no temperature compensation, which is hard on a
+battery in a hot cab. Check the board is set for an 18 V panel.
 
-A Victron SmartSolar 75/10 also works and has Bluetooth, but it draws 20 mA all
-the time (about 6 Wh a day). That is more than parked Atlas uses, and it drains
-the battery when snow covers the panel.
+Not suitable: "solar lamp" charge boards (one small lithium cell), and
+controllers that draw 10 mA or more (about 7 Ah in a month of snow).
 
 ### Wiring
 
@@ -129,25 +135,25 @@ Every source and load joins one + bus **after** the reserve INA226 shunt, so
 truckd counts all the charge going in and out.
 
 ```
-                 AGM + ─ 10 A fuse ─ reserve INA226 shunt ─┬─ + bus
-panel ─ GV-5 ─ 5 A fuse ─ solar INA226 shunt ──────────────┤
-CC/CV charger (ACC) ─ Schottky ────────────────────────────┤
-                                                           ├─ low-voltage disconnect (11.8 V) ─ the 5 V buck for the Pi
-                                                           └─ Lil_Guy's buck (as in the drawing below)
+                 AGM + ─ 7.5 A fuse ─ reserve INA226 shunt ─┬─ + bus
+panel ─ GV-5 ─ 5 A fuse ─ solar INA226 shunt ───────────────┤
+CC/CV charger ─ Schottky ───────────────────────────────────┤
+                                                            ├─ low-voltage disconnect (11.8 V) ─ the 5 V buck for the Pi
+                                                            └─ Lil_Guy's buck (as in the drawing above)
 ```
 
 - Battery minus, controller minus and all loads share one ground.
 - Connect the battery to the controller first, then the panel. Unplug the panel first.
 - Set the charger to 13.8 V measured **after** the diode.
-- Both chargers can be on at once. Each only pushes current while the battery is
-  below its set voltage. Together they give about 4.7 A at most, inside what an
-  18 to 20 Ah AGM takes (about 5 A).
+- Both chargers can be on at once: 1 A plus at most 0.7 A from a 10 W panel,
+  under the battery's 2.1 A. With a 20 W panel (up to 1.4 A), set the charger to
+  0.7 A.
 - The GV-5 sits before the low-voltage disconnect, so solar can bring a flat
   battery back.
 - Most INA226 breakouts have an R100 shunt, which reads only 0.8 A. Buy R010
   ones for both the reserve and the solar line.
 
-### Is 30 W enough?
+### Is 10 W enough?
 
 Detroit gets about 2 sun hours a day in December and 6.4 in June on a panel
 tilted 20° ([source](https://www.thegreenwatt.com/michigan-peak-sun-hours/)).
@@ -156,16 +162,12 @@ rating reaching the battery. They are estimates.
 
 | | December | June |
 | --- | --- | --- |
+| 10 W panel | 9 Wh a day | 39 Wh a day |
 | 20 W panel | 18 Wh a day | 78 Wh a day |
-| 30 W panel | 27 Wh a day | 117 Wh a day |
 
-| Load | Uses | Does 30 W cover it? |
-| --- | --- | --- |
-| Parked, Pi off (bridge, scans, syncs, Meshtastic) | 1.5 to 4 Wh a day | yes, all year, if the panel sees sky |
-| A night of Share or hotspot at camp | about 70 Wh | June: refilled in a day. December: about three days |
-| Pi on all day | 72 to 168 Wh a day | June: only at the low end. December: no |
-
-20 W is enough for parked only. Snow on the panel or a garage gives nothing.
+Parked Atlas uses 1.5 to 4 Wh a day, so 10 W keeps it full if the panel sees
+sky. Neither size can run the Pi all day (72 to 168 Wh): use the overland input
+at camp. Snow on the panel or a garage gives nothing.
 
 ### What the software needs
 
@@ -186,13 +188,13 @@ rating reaching the battery. They are estimates.
 | --- | --- | --- |
 | Truck (ACC) | ignition on | charges the reserve, runs everything |
 | House (overland) battery or power station + solar | plugged into the box at camp | charges the reserve and keeps it full, so the system runs off it |
-| Reserve LTO pack (inside the box) | nothing else connected | the UPS: runs the Pi until it's turned off or 15 % is left (emergency mode goes lower) |
+| Reserve 7 Ah AGM (inside the box) | nothing else connected | the UPS: runs the Pi until it's turned off or 15 % is left (emergency mode goes lower) |
 
 How it's wired:
 
-- The Pi always runs from the reserve LiFePO4 through the 5 V converter, so
+- The Pi always runs from the reserve AGM through the 5 V converter, so
   nothing switches over and nothing reboots when a source comes or goes.
-- The truck input and the overland input meet at an ideal-diode OR board (two
+- The truck input (through its ACC relay) and the overland input meet at an ideal-diode OR board (two
   inputs, about $10 to $15), which picks whichever is higher and stops current
   flowing back into either. Its output feeds the DC-DC charger that charges the
   reserve.
@@ -227,9 +229,9 @@ alert can turn it on by itself (setting `emergency.on_theft`).
   2 minutes to send a GPS fix and heartbeat (LTE, then Meshtastic) and read any
   messages, then the Pi shuts down again.
 - The bridge stays on the whole time: clock, fob, Bluetooth, home scan.
-- From 15 % that lasts about 2 days on the 115 Wh LTO pack (about 0.3 W
-  average). Longer checks (`emergency.check_every`, for example 2 h) stretch
-  it to about a week.
+- On the 7 Ah AGM, 15 % down to 3 % is about 5 Wh: about 16 hours at 0.3 W.
+  Longer checks (`emergency.check_every`, for example 2 h) stretch it to a few
+  days.
 - At 3 % it sends a last fix with "battery empty" and shuts down for good.
 - Charging from the engine or house power ends emergency mode. Solar on
   The_Juice alone does not ([why](#what-the-software-needs)).
@@ -246,25 +248,9 @@ own `lowbatt` off request while emergency mode is on.
 
 ## 72 hours parked in winter, no charging
 
-Target: last 72 hours or more in a cold cab with no charge, doing one sync at the
-start and hourly checks after.
-
-| Load | Over 72 h |
-| --- | --- |
-| One sync at the start, Pi on up to 30 min at 3 W | 1.5 Wh |
-| LTE modem | 0 (off with the Pi; a sync over LTE adds about 1 Wh) |
-| Meshtastic radio, always on | about 4 Wh |
-| Bucks idle, hourly scans | about 1 Wh |
-| ESP32-C3 listening for Bluetooth remote start (about 5 mA, estimated) | about 2 Wh |
-| LTE light sync every 6 h, Pi + modem on about 2 min at 4 W (12 times) | about 1.6 Wh |
-| **Total** | **about 11 Wh** |
-
-The LTO pack holds about 115 Wh. Cold takes some of that at -30 °C, which still
-leaves many times the need, plus room for Share mode or the LTE hotspot at camp
-(about 15 to 20 hours of hotspot).
-
-- Charge LTO at 13.5 V. The truck's 14.4 V would overcharge it, so the charger
-  module sits between the ideal-diode board and the pack.
+About 11 Wh for 72 hours, with a sync at the start, hourly scans, Meshtastic and
+a light sync every 6 hours. The 7 Ah AGM holds about 25 Wh usable at -20 °C, so
+it lasts about 6 days.
 
 What goes wrong:
 

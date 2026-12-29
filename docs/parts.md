@@ -13,13 +13,14 @@ except the solar rows (checked 2026-12). Price a real cart before buying.
 | Seeed XIAO ESP32C6 | Lil_Guy, the bridge (an owned C3 SuperMini can stand in) | 5 to 7 |
 | DS3231 clock module | keeps time with power off | 3 |
 | Proto HAT | carrier board | 10 |
-| 12 V AGM, YTX20L size, 18 to 20 Ah | The_Juice | 80 to 110 |
-| Ideal-diode board | stops back flow into the truck or overland feed | 10 to 15 |
-| CC/CV buck-boost, 5 to 9 A class, on with ACC | charges from the truck at 13.8 V, 3 A | 20 |
-| Low-voltage disconnect, 11.8 V | protects the battery | 15 |
+| 12 V 7 Ah AGM (PS-1270 size, 151 x 65 x 94 mm) | The_Juice | 20 to 30 |
+| Dual-input ideal-diode board, 9 to 18 V or wider | truck or overland feeds the charger | 10 to 15 |
+| Relay on ACC | switches the truck feed | 5 |
+| CC/CV buck-boost, always enabled | 13.8 V, 1 A | 20 |
+| Solid-state low-voltage disconnect, 11.8 V, under 5 mA | protects the battery | 15 |
 | Pololu D24V50F5 (5 V 5 A, with EN) | Pi power | 15 to 25 |
 | Pololu D36V6F5 | Lil_Guy power | 8 to 10 |
-| Fuses (15 A, 10 A, 3 A, 1 on ACC), 14 AWG wire, 2 diodes, PC817 + resistors | wiring, ignition sense | 30 |
+| Fuses (15 A, 7.5 A, 3 A, 1 on ACC, 1 on overland), 14 AWG wire, 2 diodes, PC817 + resistors | wiring, ignition sense | 30 |
 | Aluminium box, cable glands | install | 60 |
 
 ## Solar
@@ -28,7 +29,7 @@ See [power.md](power.md#solar-on-the_juice).
 
 | Part | For | Cost (USD) |
 | --- | --- | --- |
-| 30 W 12 V panel, Voc 23 V or less (Newpowa NPA30S-12J) | charges all day | 56 |
+| 10 W 12 V panel, Voc 23 V or less | charges all day | 20 to 30 |
 | Genasun GV-5-Pb-12V | solar controller | 75 to 85 |
 | 5 A inline fuse, MC4 extension, cable gland, MBR1045 diode | wiring | 28 |
 | INA226, R010 shunt, address 0x45 | solar watts | 5 |
